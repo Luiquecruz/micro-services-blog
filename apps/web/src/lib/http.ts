@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getAdminSession, type AdminSession } from "./mock-auth";
-import type { ProblemDetails } from "./types";
+import { getAdminSession, type AdminSession } from "@/lib/mock-auth";
+import type { ProblemDetails } from "@/lib/types";
 
 const PROBLEM_TITLES: Record<number, string> = {
   400: "Requisição inválida",

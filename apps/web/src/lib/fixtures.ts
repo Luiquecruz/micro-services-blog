@@ -1,4 +1,4 @@
-import type { Article, Author } from "./types";
+import type { Article, Author } from "@/lib/types";
 
 export const AUTHOR_IDS = {
   ANA_SILVA: "11111111-1111-4111-8111-111111111101",

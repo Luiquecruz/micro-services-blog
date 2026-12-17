@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { PublicAuthor } from "@/lib/types";
-import { AuthorAvatar } from "./AuthorAvatar";
+import { AuthorAvatar } from "@/components/AuthorAvatar";
 
 interface AuthorBylineProps {
   author: PublicAuthor | null;

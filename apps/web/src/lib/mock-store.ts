@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { INITIAL_ARTICLES, INITIAL_AUTHORS } from "./fixtures";
+import { INITIAL_ARTICLES, INITIAL_AUTHORS } from "@/lib/fixtures";
 import type {
   AdminArticle,
   AdminAuthorItem,
@@ -10,8 +10,8 @@ import type {
   PaginatedResponse,
   PublicArticle,
   PublicAuthor,
-} from "./types";
-import { normalizeSlug } from "./validation";
+} from "@/lib/types";
+import { normalizeSlug } from "@/lib/validation";
 
 interface MockStoreState {
   authors: Author[];
