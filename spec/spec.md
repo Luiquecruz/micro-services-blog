@@ -18,6 +18,17 @@ Esta especificação cobre o domínio do `author-service`, sua integração com 
 
 ---
 
+## Serviços e stacks
+
+| Serviço | Papel | Stack | Estado |
+|---|---|---|---|
+| `apps/web` | Blog público, backoffice e BFF | Next.js 16, React 19, TypeScript, Tailwind 4 | Implementado, com auth e dados mockados |
+| `content-service` | Artigos; cliente gRPC do `author-service` | Laravel 13, PHP 8.3, PostgreSQL | Implementado |
+| `author-service` | Autores; API HTTP e servidor gRPC | Node, Fastify, `@grpc/grpc-js` | A construir |
+| `auth-service` | Login e emissão de JWT | FastAPI, PostgreSQL | A construir (Etapa 0) |
+
+---
+
 ## Dono dos dados e fronteiras entre serviços
 
 O `author-service` é a única fonte de verdade para os dados de autores.
@@ -75,13 +86,115 @@ O `content-service`:
 
 - **Endpoints administrativos HTTP (`/v1/admin/**`):**
   - Requerem autenticação válida. O Next.js (server-side / BFF) encaminha ao `author-service` a identidade autenticada do usuário via header `Authorization: Bearer <token>`.
-  - O token é um JWT emitido pelo `auth-service` e validado pelo `author-service` usando JWKS ou chave pública configurada por variável de ambiente, sem consultar o banco do `auth-service`.
-  - Token ausente, inválido ou expirado retorna `401 Unauthorized`; usuário autenticado sem permissão de acesso ao backoffice retorna `403 Forbidden`.
+  - O token é um JWT RS256 emitido pelo `auth-service` (contrato em "Auth Service") e validado pelo `author-service` usando JWKS ou chave pública configurada por variável de ambiente, sem consultar o banco do `auth-service`. O `iss` e o `aud` do token também são validados.
+  - Token ausente, inválido ou expirado retorna `401 Unauthorized`; usuário autenticado sem permissão de acesso ao backoffice retorna `403 Forbidden`. Tem permissão quem possui `admin` ou `editor` em `roles`, ou `backoffice` em `scope` (mesma regra já implementada no `content-service`).
 - **Endpoints públicos HTTP (`/v1/authors/**`):** acessíveis sem autenticação.
 - **Comunicação gRPC interna (`content-service -> author-service`):**
   - Restrita à rede privada entre serviços.
   - Em ambientes não locais, deve utilizar autenticação serviço-a-serviço (mTLS ou token via metadata) lida estritamente de variáveis de ambiente com validação *fail-fast*.
 - **Gestão de segredos:** nenhuma credencial, chave privada, token ou fallback sensível deve ser hardcoded em código, scripts, Compose ou documentação. Variáveis obrigatórias ausentes ou vazias devem encerrar o processo imediatamente com erro.
+
+---
+
+## Auth Service
+
+### Papel
+
+O `auth-service` responde "quem é você e pode entrar no backoffice?". Guarda os usuários do backoffice e suas senhas (com hash), faz o login e emite o JWT. Publica a chave pública para que outros serviços validem o token sem consultar o banco dele. Não conhece autores nem artigos.
+
+### Decisões
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | Código em `services/auth-service`, FastAPI com PostgreSQL, SQLAlchemy 2 e Alembic. | FastAPI foi escolhido pelo time; PostgreSQL é o banco já usado pelo `content-service`. As versões das bibliotecas são confirmadas na documentação oficial na fase de plano. |
+| D2 | JWT assinado com RS256. | É o único algoritmo que o middleware do `content-service` aceita, e permite que os outros serviços validem só com a chave pública. |
+| D3 | Papel único por usuário (`admin` ou `editor`), emitido no claim `roles` como lista de um item. | É o que o middleware do `content-service` já lê; evita modelar permissões que ninguém usa ainda. |
+| D4 | A v1 não tem refresh token, logout no servidor nem API de gestão de usuários. | Escopo aprovado para a primeira entrega; o único usuário vem do seed. |
+| D5 | TTL do token de 8h, configurável. | Sem refresh, 1h obrigaria o editor a entrar de novo no meio do trabalho; 8h iguala a sessão do mock atual do BFF. Reavaliar quando houver refresh. |
+| D6 | A troca do `mock-auth` no Next.js fica fora da Etapa 0. | Mantém a entrega do `auth-service` testável sozinha; o BFF passa a chamá-lo na Etapa 4. |
+
+D3, D5 e D6 são escolhas de implementação, não pedidos do usuário.
+
+### Fora da v1
+
+Refresh token, logout no servidor (revogação), cadastro e edição de usuários pela API, troca e recuperação de senha, MFA.
+
+### Modelo de dados: `users`
+
+| Campo | Tipo / Formato | Obrigatório | Regras |
+|---|---|---|---|
+| `id` | UUID | Sim (imutável) | Chave primária gerada na criação; vira o claim `sub`. |
+| `email` | String (único) | Sim | Normalizado com `trim` e minúsculas; unicidade case-insensitive; até 254 caracteres. |
+| `password_hash` | String | Sim | Argon2id gerado em tempo de execução; a senha nunca é armazenada nem logada. |
+| `role` | Enum (`admin`, `editor`) | Sim | Vira o claim `roles`. |
+| `is_active` | Boolean | Sim | Padrão `true`; usuário inativo não consegue entrar. |
+| `created_at` / `updated_at` | Timestamp UTC | Sim | ISO-8601 (UTC). |
+
+Não há vínculo com autores (ver "Separação entre usuários e autores").
+
+### Endpoints
+
+- `POST /v1/auth/login`
+  - Corpo: `{ "email": "...", "password": "..." }`.
+  - `200 OK`: `{ "access_token": "...", "token_type": "Bearer", "expires_in": 28800 }`.
+  - `401 Unauthorized`: e-mail inexistente, senha errada ou usuário inativo, sempre com a mesma mensagem, para não revelar quais e-mails existem. Quando o e-mail não existe, o servidor ainda calcula um hash fictício para não denunciar o caso pelo tempo de resposta.
+  - `422 Unprocessable Entity`: e-mail com formato inválido, ou senha vazia ou acima de 1024 caracteres.
+  - `400 Bad Request`: corpo malformado.
+- `GET /.well-known/jwks.json`
+  - `200 OK` com `{ "keys": [{ "kty": "RSA", "use": "sig", "alg": "RS256", "kid": "...", "n": "...", "e": "..." }] }` e `Cache-Control: public, max-age=300`.
+- `GET /health`
+  - `200 OK` quando o serviço e o banco respondem.
+
+Erros seguem `application/problem+json` (mesmo formato do `author-service`).
+
+### Token JWT
+
+Header: `alg = RS256`, `typ = JWT`, `kid` igual ao do JWKS.
+
+| Claim | Valor |
+|---|---|
+| `iss` | `AUTH_JWT_ISSUER` (padrão `auth-service`) |
+| `aud` | `AUTH_JWT_AUDIENCE` (padrão `backoffice`) |
+| `sub` | `users.id` |
+| `iat`, `exp` | Emissão e expiração; `exp = iat + AUTH_ACCESS_TOKEN_TTL_SECONDS` |
+| `jti` | UUID único por token |
+| `roles` | `["admin"]` ou `["editor"]` |
+| `scope` | `backoffice` |
+
+O `content-service` lê a chave pública em `AUTH_JWT_PUBLIC_KEY`. Ela precisa ser a pública do mesmo par usado pelo `auth-service`.
+
+### Configuração (fail-fast)
+
+O serviço encerra na inicialização se uma variável obrigatória estiver ausente, vazia ou com o valor `CHANGE_ME`.
+
+- Obrigatórias: `DATABASE_URL`, `AUTH_JWT_PRIVATE_KEY` (PEM RSA, mínimo 2048 bits), `AUTH_JWT_ISSUER`, `AUTH_JWT_AUDIENCE`, `APP_ENV`.
+- Opcional: `AUTH_ACCESS_TOKEN_TTL_SECONDS` (padrão `28800`).
+- Seed: `SEED_ENABLED`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`.
+- O serviço não gera chave por conta própria: sem chave configurada, ele não sobe.
+
+### Seed
+
+Comando `python -m app.cli seed`, seguindo os princípios de "Seed de dados iniciais": exige `SEED_ENABLED=true` e `APP_ENV` em `local` ou `development`, é idempotente (reexecutar não duplica nem falha; o usuário é localizado pelo e-mail) e gera o hash da senha em tempo de execução. Cria um usuário com `role = admin`, sem vínculo com nenhum autor.
+
+### Riscos
+
+- **Logout não revoga o token:** o BFF apaga o cookie, mas o JWT continua válido até o `exp` (até 8h). Mitigação na v1: TTL curto o bastante para o caso de uso; revogação entra com refresh token.
+- **Força bruta no login:** a v1 não define limite de tentativas (questão Q1).
+- **Rotação de chave:** a v1 tem uma só chave. O JWKS já usa `kid` e lista de chaves, então a rotação futura não quebra o formato.
+- **Chave pública copiada à mão:** enquanto o `content-service` ler `AUTH_JWT_PUBLIC_KEY`, trocar a chave exige atualizar os dois serviços.
+
+### Questões abertas
+
+- **Q1:** a v1 limita tentativas de login (por e-mail e IP)? Se sim, em memória (simples, mas por instância) ou no banco.
+- **Q2:** 8h de TTL atende, ou prefere um valor menor? (Implementado com 8h como padrão, configurável; segue aberta para confirmação.)
+
+### Estado da implementação (Etapa 0)
+
+Implementado em `services/auth-service` (Python 3.14, FastAPI 0.168, SQLAlchemy 2.1, PostgreSQL 17).
+
+- **Verificado:** suíte `pytest` com 66 testes passando contra PostgreSQL real, incluindo o ciclo `alembic downgrade base` e `upgrade head`. Servidor real iniciado com `uvicorn`, migration e seed rodados pelo CLI, e chamadas HTTP: `GET /health` 200; `GET /.well-known/jwks.json` 200 com `Cache-Control: public, max-age=300`; login válido 200 (e-mail com maiúsculas e espaços aceito); senha errada e e-mail inexistente 401; JSON malformado 400; e-mail inválido e senha vazia 422; rota inexistente 404 em `problem+json`; seed repetido sem duplicar; seed bloqueado com `APP_ENV=production`. A assinatura do token foi conferida de forma independente com `openssl dgst -sha256 -verify` contra a chave pública (`Verified OK`) e falhou com o payload adulterado. `kid`, `iss`, `aud`, `roles`, `scope` e TTL de 28800s conferem com o contrato.
+- **Não verificado:** o token ainda não foi apresentado ao middleware `AuthenticateBackofficeJwt` do `content-service`, porque não há PHP na máquina de desenvolvimento. A equivalência é apenas por OpenSSL (a mesma primitiva de `openssl_verify`). Falta também rodar o serviço em contêiner e testar concorrência de logins.
+- **Fora da v1 e ainda aberto:** limite de tentativas de login (Q1).
 
 ---
 
@@ -276,7 +389,22 @@ Os autores iniciais utilizam UUIDs determinísticos para que o seed do `content-
 
 ---
 
+## Estado da implementação do `author-service`
+
+Implementado em `services/author-service` (Node 26, Fastify 5, `@grpc/grpc-js`, PostgreSQL 17): domínio, repositório, API HTTP admin e pública, servidor gRPC e seed.
+
+- **Escolhas de implementação (não pedidas no spec):** `slug` obrigatório no `POST`; `POST` e `PATCH` rejeitam com `422` qualquer chave desconhecida; `slug` malformado em `GET /v1/authors/{slug}` responde `404`; gRPC protegido por token em metadata (`GRPC_AUTH_TOKEN`), obrigatório fora de `local`/`development`; JWT verificado por `AUTH_JWT_PUBLIC_KEY` ou `AUTH_JWKS_URL`.
+- **Verificado:** 77 testes (`node:test`) contra PostgreSQL real e `tsc --noEmit` sem erros. Execução real: migration e seed pelo CLI (segunda execução não duplica; bloqueado com `APP_ENV=production`); JWT emitido pelo `auth-service` real aceito nos dois modos (chave pública e JWKS); `401` sem token e com token inválido; criação `201`, slug duplicado `409` (mesmo com caixa diferente), `PATCH` limpando `bio` com `null`, `PATCH` com `status` `422`, JSON malformado e `page_size=0` `400`; `GET /v1/authors/{slug}` `200` para ativo e `404` para inativo; `activate`/`deactivate` idempotentes. Cliente gRPC externo ao teste: elegibilidade de ativo e inativo, `is_active=false` para inativo, `NOT_FOUND`, `INVALID_ARGUMENT`, lote com ids repetidos e inexistentes, `UNAUTHENTICATED` sem token.
+- **Não verificado:** o `403` com um token real do `auth-service` (ele só emite papéis `admin`/`editor`; o `403` está coberto apenas por teste com token assinado no próprio teste); o cliente gRPC do `content-service` (PHP) contra este servidor, porque `GrpcAuthorServiceGateway` ainda não foi conectado e não há PHP na máquina; execução em contêiner; carga e concorrência além do teste de dois `POST` simultâneos.
+- **Fora desta entrega:** `GET /v1/authors/{slug}/articles`, contagem de artigos por autor, mTLS no gRPC.
+
+---
+
 ## Etapas de implementação
+
+### Etapa 0 — `auth-service` (login, JWT e JWKS)
+- **Escopo:** projeto FastAPI em `services/auth-service`, tabela `users` com migration, `POST /v1/auth/login`, `GET /.well-known/jwks.json`, `GET /health`, emissão de JWT RS256 conforme o contrato de "Auth Service", configuração fail-fast e seed idempotente do admin.
+- **Critério de aceite:** testes automatizados (`pytest`, dentro de `services/auth-service`) cobrindo: login válido retorna `200` com token cuja assinatura é verificada pela chave do JWKS e cujos claims (`iss`, `aud`, `sub`, `exp`, `roles`, `scope`) batem com o contrato; senha errada, e-mail inexistente e usuário inativo retornam `401` com a mesma mensagem; payload inválido retorna `422`; variável obrigatória ausente ou `CHANGE_ME` impede a inicialização; seed bloqueado fora de `local`/`development` e idempotente na segunda execução. Além disso, um token emitido pelo serviço é aceito pelo middleware do `content-service` em uma rota admin (`200`) e um token sem `roles` ou `scope` válido recebe `403`.
 
 ### Etapa 1 — Domínio, banco e seed do `author-service`
 - **Escopo:** schema e migrations da tabela de autores (incluindo índice único case-insensitive em `slug`), regras de domínio (normalização, validação de campos, transições `active`/`inactive`), repositório e comando CLI de seed idempotente com trava de ambiente.
@@ -287,7 +415,7 @@ Os autores iniciais utilizam UUIDs determinísticos para que o seed do `content-
 - **Critério de aceite:** testes de integração HTTP cobrindo `401`/`403`, criação (`201`), `409` em slug duplicado, `PATCH` com limpeza de nulos e bloqueio de `id`/`status`, idempotência de `/activate` e `/deactivate`, e `404` para autor inativo em `/v1/authors/{slug}`.
 
 ### Etapa 3 — Contrato gRPC, integração com `content-service` e seeds coordenados
-- **Escopo:** geração dos stubs a partir do `.proto`, servidor gRPC no `author-service` (`GetAuthorForPublication`, `GetPublicAuthor`, `BatchGetPublicAuthors`), cliente gRPC no `content-service` com timeout e regras de publicação/edição de artigos, além dos seeds do `auth-service` e `content-service` e comando orquestrador local.
+- **Escopo:** geração dos stubs a partir do `.proto`, servidor gRPC no `author-service` (`GetAuthorForPublication`, `GetPublicAuthor`, `BatchGetPublicAuthors`), cliente gRPC no `content-service` com timeout e regras de publicação/edição de artigos, além do seed do `content-service` (o do `auth-service` é entregue na Etapa 0) e do comando orquestrador local.
 - **Critério de aceite:** publicação bloqueada quando autor está `inactive` ou ausente, listagem de artigos usando chamada em lote sem N+1, preservação de artigo publicado com autor `inactive`, e execução completa do seed orquestrado em ambiente limpo e reexecução idempotente.
 
 ### Etapa 4 — Backoffice no Next.js (`/admin/authors` e formulário de artigos)
