@@ -1,0 +1,29 @@
+# OS / Editor
+.DS_Store
+*.swp
+*.swo
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+
+# Impeccable local state
+.impeccable/config.local.json
+
+# Local agent workspace metadata
+.agent/

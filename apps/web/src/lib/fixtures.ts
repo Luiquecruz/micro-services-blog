@@ -1,0 +1,167 @@
+import type { Article, Author } from "./types";
+
+export const AUTHOR_IDS = {
+  ANA_SILVA: "11111111-1111-4111-8111-111111111101",
+  BRUNO_COSTA: "11111111-1111-4111-8111-111111111102",
+  CARLA_MENDES: "11111111-1111-4111-8111-111111111103",
+  DIEGO_FERREIRA: "11111111-1111-4111-8111-111111111104",
+} as const;
+
+export const INITIAL_AUTHORS: Author[] = [
+  {
+    id: AUTHOR_IDS.ANA_SILVA,
+    name: "Ana Silva",
+    slug: "ana-silva",
+    bio: "Arquiteta de sistemas distribuídos. Escreve sobre fronteiras de domínio, contratos gRPC e consistência eventual em equipes de produto.",
+    avatar_url: "https://cdn.example.com/authors/ana-silva.jpg",
+    status: "active",
+    created_at: "2026-10-02T10:00:00.000Z",
+    updated_at: "2026-11-14T15:30:00.000Z",
+  },
+  {
+    id: AUTHOR_IDS.BRUNO_COSTA,
+    name: "Bruno Costa",
+    slug: "bruno-costa",
+    bio: null,
+    avatar_url: null,
+    status: "active",
+    created_at: "2026-10-10T11:20:00.000Z",
+    updated_at: "2026-10-10T11:20:00.000Z",
+  },
+  {
+    id: AUTHOR_IDS.CARLA_MENDES,
+    name: "Carla Mendes",
+    slug: "carla-mendes",
+    bio: "Engenheira de confiabilidade focada em observabilidade, budgets de latência e estratégias de degradação graciosa.",
+    avatar_url: "https://cdn.example.com/authors/carla-mendes.jpg",
+    status: "active",
+    created_at: "2026-11-01T09:15:00.000Z",
+    updated_at: "2026-11-01T09:15:00.000Z",
+  },
+  {
+    id: AUTHOR_IDS.DIEGO_FERREIRA,
+    name: "Diego Ferreira",
+    slug: "diego-ferreira",
+    bio: "Colaborador convidado de infraestrutura e mensageria assíncrona durante a temporada de 2026.",
+    avatar_url: "https://cdn.example.com/authors/diego-ferreira.jpg",
+    status: "inactive",
+    created_at: "2026-08-18T14:00:00.000Z",
+    updated_at: "2026-12-01T18:45:00.000Z",
+  },
+];
+
+export const INITIAL_ARTICLES: Article[] = [
+  {
+    id: "22222222-2222-4222-8222-222222222201",
+    title: "Separando identidade de acesso de autoria editorial em microsserviços",
+    slug: "separando-identidade-e-autoria-editorial",
+    excerpt:
+      "Por que acoplar contas de autenticação a perfis públicos de autores cria fricção operacional e como isolar essas duas responsabilidades.",
+    category: "Arquitetura",
+    reading_time_minutes: 6,
+    author_id: AUTHOR_IDS.ANA_SILVA,
+    status: "published",
+    published_at: "2026-12-08T12:00:00.000Z",
+    created_at: "2026-12-06T09:00:00.000Z",
+    updated_at: "2026-12-08T12:00:00.000Z",
+    content: [
+      "Em publicações digitais, é tentador reaproveitar a tabela de usuários do sistema de login como cadastro de autores. No primeiro mês parece econômico; no sexto, cada convidado eventual exige criação de credencial, fluxo de recuperação de senha e revisão de permissões.",
+      "Quando tratamos usuário e autor como conceitos distintos, o serviço de autenticação cuida exclusivamente de quem entra no backoffice, enquanto o serviço de autores mantém a identidade pública: nome editorial, slug, biografia e estado de elegibilidade.",
+      "Essa fronteira também simplifica a preservação do arquivo histórico. Se um colunista deixa a redação ou conclui uma série especial, basta marcar o perfil como inativo. Os artigos antigos continuam atribuídos corretamente sem manter contas de acesso ociosas.",
+      "No serviço de conteúdo, guardar apenas o identificador do autor evita duplicar metadados editáveis. Na publicação, uma verificação síncrona via gRPC garante que apenas autores ativos recebam novos textos, enquanto leituras públicas usam chamadas em lote para compor a página sem consultas N+1.",
+    ].join("\n\n"),
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222202",
+    title: "Contratos gRPC em lote para eliminar N+1 entre serviços",
+    slug: "contratos-grpc-em-lote-sem-n-mais-um",
+    excerpt:
+      "Como desenhar operações de leitura pública que preservam isolamento de banco sem multiplicar latência na listagem inicial.",
+    category: "Sistemas Distribuídos",
+    reading_time_minutes: 5,
+    author_id: AUTHOR_IDS.BRUNO_COSTA,
+    status: "published",
+    published_at: "2026-11-28T10:30:00.000Z",
+    created_at: "2026-11-25T16:10:00.000Z",
+    updated_at: "2026-11-28T10:30:00.000Z",
+    content: [
+      "Isolar bancos de dados por serviço resolve acoplamentos perigosos de esquema, mas traz um desafio clássico para páginas agregadas: exibir uma lista de vinte artigos com os nomes dos respectivos autores sem disparar vinte chamadas em série.",
+      "A resposta prática começa no próprio contrato protobuf. Em vez de oferecer apenas uma consulta unitária por identificador, incluímos uma operação em lote limitada a cem identificadores por chamada, respondendo com um mapa indexado pelo UUID.",
+      "Mesmo quando um identificador da lista pertence a um perfil inativo, a leitura pública interna devolve os dados básicos com uma flag explícita indicando se o perfil público está ativo. Assim, a interface decide com segurança entre renderizar um link para a página do autor ou apenas exibir seu nome em texto plano.",
+      "Com timeouts curtos entre um e dois segundos e deduplicação de identificadores antes da chamada, o custo de rede permanece previsível mesmo com crescimento do catálogo editorial.",
+    ].join("\n\n"),
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222203",
+    title: "Preservando referências históricas quando perfis editoriais são encerrados",
+    slug: "preservando-referencias-historicas-em-artigos",
+    excerpt:
+      "Por que exclusão lógica explícita supera deleção em cascata e como sinalizar autoria inativa com clareza para leitores e editores.",
+    category: "Operações",
+    reading_time_minutes: 4,
+    author_id: AUTHOR_IDS.DIEGO_FERREIRA,
+    status: "published",
+    published_at: "2026-10-19T14:15:00.000Z",
+    created_at: "2026-10-15T11:00:00.000Z",
+    updated_at: "2026-12-01T18:50:00.000Z",
+    content: [
+      "Apagar um registro de autor associado a textos já publicados obriga o sistema a escolher entre duas soluções ruins: quebrar referências externas ou substituir o crédito real por um rótulo genérico como 'Autor desconhecido'.",
+      "A inativação preserva o registro e impede apenas novos usos. Para o leitor de um arquivo de meses atrás, o nome do autor original permanece intacto no cabeçalho do artigo, sem apontar para uma página de perfil que foi retirada do ar.",
+      "No backoffice, editores conseguem revisar e corrigir erros tipográficos em textos antigos sem serem forçados a reescrever a autoria histórica. Já nos rascunhos não publicados, o sistema exige a seleção de um novo autor ativo antes de liberar o texto para a vitrine.",
+    ].join("\n\n"),
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222204",
+    title: "Checklist de seeds determinísticos para ambientes locais independentes",
+    slug: "checklist-de-seeds-deterministicos",
+    excerpt:
+      "Rascunho em revisão sobre UUIDs previsíveis, idempotência e proteção contra execução acidental fora de desenvolvimento.",
+    category: "Engenharia",
+    reading_time_minutes: 5,
+    author_id: AUTHOR_IDS.ANA_SILVA,
+    status: "draft",
+    published_at: null,
+    created_at: "2026-12-12T10:00:00.000Z",
+    updated_at: "2026-12-14T16:40:00.000Z",
+    content: [
+      "Em arquiteturas com bancos isolados, um script único populando tabelas de serviços diferentes viola exatamente a fronteira que queremos proteger. Cada serviço precisa ser dono das próprias migrations e do próprio comando de carga inicial.",
+      "Para manter referências cruzadas consistentes em desenvolvimento sem consultas entre bancos, adotamos UUIDs determinísticos para o conjunto mínimo de fixtures.",
+    ].join("\n\n"),
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222205",
+    title: "Notas sobre backpressure e filas em pipelines de indexação",
+    slug: "notas-sobre-backpressure-em-filas",
+    excerpt:
+      "Rascunho herdado de autor atualmente inativo — requer atribuição de novo autor ativo antes da publicação.",
+    category: "Infraestrutura",
+    reading_time_minutes: 7,
+    author_id: AUTHOR_IDS.DIEGO_FERREIRA,
+    status: "draft",
+    published_at: null,
+    created_at: "2026-11-10T08:30:00.000Z",
+    updated_at: "2026-12-01T18:55:00.000Z",
+    content: [
+      "Quando consumidores de fila processam eventos mais devagar que a taxa de publicação, a ausência de limites explícitos transforma picos breves em degradação prolongada.",
+      "Este rascunho aguarda revisão editorial e reatribuição de autoria antes de seguir para publicação.",
+    ].join("\n\n"),
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222206",
+    title: "Guia prático de tipografia para documentação técnica em telas longas",
+    slug: "guia-pratico-tipografia-documentacao",
+    excerpt:
+      "Rascunho inicial sem autor definido ainda — demonstra que o campo author_id é opcional até o momento da publicação.",
+    category: "Design Editorial",
+    reading_time_minutes: 4,
+    author_id: null,
+    status: "draft",
+    published_at: null,
+    created_at: "2026-12-15T09:45:00.000Z",
+    updated_at: "2026-12-15T09:45:00.000Z",
+    content: [
+      "Largura de linha entre 65 e 75 caracteres, ritmo vertical consistente e contraste equilibrado reduzem fadiga visual em textos técnicos extensos.",
+      "Rascunho aberto aguardando definição de autor responsável.",
+    ].join("\n\n"),
+  },
+];
