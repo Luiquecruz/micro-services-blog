@@ -99,8 +99,9 @@ export function ArticleForm({
         return;
       }
 
+      const wasDraft = (article?.status ?? "draft") === "draft";
       setFeedback(
-        targetStatus === "published"
+        wasDraft && targetStatus === "published"
           ? "Artigo publicado com sucesso."
           : "Alterações salvas com sucesso.",
       );
