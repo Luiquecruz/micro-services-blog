@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { problemResponse } from "@/lib/http";
 import {
+  ADMIN_EMAIL_COOKIE,
   ADMIN_SESSION_COOKIE,
-  createSessionToken,
-  verifyMockCredentials,
-} from "@/lib/mock-auth";
+} from "@/lib/auth";
+import {
+  AuthConfigError,
+  authenticateWithAuthService,
+} from "@/lib/auth-core";
+import { problemResponse } from "@/lib/http";
 
 export async function POST(request: NextRequest) {
   let body: unknown;
@@ -27,27 +30,43 @@ export async function POST(request: NextRequest) {
     return problemResponse(400, "Preencha seu e-mail e sua senha.");
   }
 
-  const valid = verifyMockCredentials(email, password);
-  if (!valid) {
+  let authResult: Awaited<ReturnType<typeof authenticateWithAuthService>>;
+  try {
+    authResult = await authenticateWithAuthService(email, password);
+  } catch (error) {
+    if (error instanceof AuthConfigError) {
+      console.error("[auth] Erro de configuração:", error.message);
+      return problemResponse(
+        500,
+        "Configuração de autenticação incompleta no servidor.",
+      );
+    }
+    throw error;
+  }
+
+  if (!authResult.ok) {
     return problemResponse(
-      401,
-      "E-mail ou senha inválidos. Verifique suas credenciais e tente novamente.",
+      authResult.status,
+      authResult.detail,
+      authResult.errors,
     );
   }
 
-  const token = createSessionToken(email);
   const isHttps =
     request.headers.get("x-forwarded-proto") === "https" ||
     request.nextUrl.protocol === "https:";
 
-  const response = NextResponse.json({ ok: true, email: email.trim().toLowerCase() });
-  response.cookies.set(ADMIN_SESSION_COOKIE, token, {
+  const cookieOptions = {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: "lax" as const,
     path: "/",
     secure: isHttps,
-    maxAge: 60 * 60 * 8,
-  });
+    maxAge: authResult.expiresIn,
+  };
+
+  const response = NextResponse.json({ ok: true, email: authResult.email });
+  response.cookies.set(ADMIN_SESSION_COOKIE, authResult.accessToken, cookieOptions);
+  response.cookies.set(ADMIN_EMAIL_COOKIE, authResult.email, cookieOptions);
 
   return response;
 }

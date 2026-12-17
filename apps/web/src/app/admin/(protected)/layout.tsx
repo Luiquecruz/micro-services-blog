@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
-import { getAdminSession } from "@/lib/mock-auth";
+import { getAdminSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 

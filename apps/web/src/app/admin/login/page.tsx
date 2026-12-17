@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, BookOpenText } from "lucide-react";
 import { LoginForm } from "@/components/admin/LoginForm";
-import { getAdminSession } from "@/lib/mock-auth";
+import { getAdminSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +46,7 @@ export default async function AdminLoginPage() {
             Acesso ao backoffice
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-            Entre com sua conta administrativa mocada para gerenciar perfis de autores e publicações editoriais.
+            Entre com sua conta administrativa para gerenciar perfis de autores e publicações editoriais.
           </p>
 
           <LoginForm />

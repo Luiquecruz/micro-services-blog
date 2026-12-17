@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Web (`apps/web`)
 
-## Getting Started
+Aplicação Next.js 16 (App Router) que entrega o blog público, o backoffice (`/admin`) e a camada BFF (`/api/admin`).
 
-First, run the development server:
+## Autenticação com o `auth-service`
+
+O login do backoffice (`POST /api/admin/auth/login`) autentica contra o `services/auth-service` (`POST /v1/auth/login`), valida o JWT RS256 emitido pelo serviço (via `/.well-known/jwks.json` ou `AUTH_JWT_PUBLIC_KEY`) e armazena o token em cookie `httpOnly`.
+
+### Variáveis de ambiente
+
+Copie `.env.example` para `.env.local` (ignorado pelo Git) e ajuste conforme o ambiente:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Variáveis obrigatórias (validação *fail-fast* no servidor; valores vazios ou `CHANGE_ME` são rejeitados):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `AUTH_SERVICE_URL`: URL base do `auth-service` (ex.: `http://127.0.0.1:8010`)
+- `AUTH_JWT_ISSUER`: issuer esperado no JWT (padrão `auth-service`)
+- `AUTH_JWT_AUDIENCE`: audience esperado no JWT (padrão `backoffice`)
+- `AUTH_JWKS_URL` *(opcional)*: URL do endpoint JWKS (por padrão `${AUTH_SERVICE_URL}/.well-known/jwks.json`)
+- `AUTH_JWT_PUBLIC_KEY` *(opcional, mutuamente exclusivo com `AUTH_JWKS_URL`)*: chave pública RSA PEM SPKI
+- `AUTH_SERVICE_TIMEOUT_MS` *(opcional)*: timeout em milissegundos (padrão `5000`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Comandos
 
-## Learn More
+```bash
+pnpm install
+pnpm dev
+pnpm run lint
+pnpm run build
+pnpm run test:unit
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Testes E2E (Playwright)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Os testes E2E em `e2e/` aceitam dois modos:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Autônomo (padrão):** se `AUTH_SERVICE_URL` não estiver definida, o `playwright.config.ts` sobe um servidor de contrato compatível com o `auth-service` (`e2e/support/fake-auth-server.mjs`) usando `TEST_ADMIN_EMAIL` e `TEST_ADMIN_PASSWORD`:
+   ```bash
+   TEST_ADMIN_EMAIL="editor@local.test" \
+   TEST_ADMIN_PASSWORD="$(openssl rand -hex 16)" \
+   pnpm exec playwright test --headed
+   ```
+2. **Contra o `auth-service` real em execução:** defina `AUTH_SERVICE_URL` apontando para o serviço rodando com o usuário de seed correspondente:
+   ```bash
+   AUTH_SERVICE_URL="http://127.0.0.1:8010" \
+   TEST_ADMIN_EMAIL="<email-do-seed>" \
+   TEST_ADMIN_PASSWORD="<senha-do-seed>" \
+   pnpm exec playwright test --headed
+   ```

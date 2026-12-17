@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAdminSession, type AdminSession } from "@/lib/mock-auth";
+import { getAdminSessionResult, type AdminSession } from "@/lib/auth";
 import type { ProblemDetails } from "@/lib/types";
 
 const PROBLEM_TITLES: Record<number, string> = {
@@ -10,6 +10,8 @@ const PROBLEM_TITLES: Record<number, string> = {
   409: "Conflito de dados",
   422: "Erro de validação",
   500: "Erro interno",
+  502: "Erro de integração",
+  503: "Serviço indisponível",
 };
 
 export function problemResponse(
@@ -36,8 +38,18 @@ export function problemResponse(
 export async function requireAdminSession(): Promise<
   { ok: true; session: AdminSession } | { ok: false; response: NextResponse }
 > {
-  const session = await getAdminSession();
-  if (!session) {
+  const result = await getAdminSessionResult();
+  if (!result.ok) {
+    if (result.reason === "forbidden") {
+      return {
+        ok: false,
+        response: problemResponse(
+          403,
+          "Usuário autenticado sem permissão para acessar o backoffice.",
+        ),
+      };
+    }
+
     return {
       ok: false,
       response: problemResponse(
@@ -46,5 +58,5 @@ export async function requireAdminSession(): Promise<
       ),
     };
   }
-  return { ok: true, session };
+  return { ok: true, session: result.session };
 }

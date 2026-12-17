@@ -61,14 +61,14 @@ async function runWcagAudit(page: Page, contextLabel: string) {
   ).toEqual([]);
 }
 
-async function signInAsMockAdmin(page: Page) {
+async function signInAsAdmin(page: Page) {
   await page.goto("/admin/login");
   await page
     .getByLabel("E-mail de acesso")
-    .fill(getRequiredTestEnv("MOCK_ADMIN_EMAIL"));
+    .fill(getRequiredTestEnv("TEST_ADMIN_EMAIL"));
   await page
     .getByLabel("Senha", { exact: true })
-    .fill(getRequiredTestEnv("MOCK_ADMIN_PASSWORD"));
+    .fill(getRequiredTestEnv("TEST_ADMIN_PASSWORD"));
   await page.getByRole("button", { name: "Entrar no backoffice" }).click();
   await expect(page).toHaveURL(/\/admin\/authors$/);
 }
@@ -132,7 +132,7 @@ test.describe("Acessibilidade WCAG 2.2 AA, Navegação por Teclado e Motion", ()
     await page.goto("/admin/login");
     await runWcagAudit(page, "Login Backoffice (/admin/login)");
 
-    await signInAsMockAdmin(page);
+    await signInAsAdmin(page);
     await runWcagAudit(page, "Backoffice Autores (/admin/authors)");
 
     // Abrir <dialog> nativo de confirmação, auditar e fechar via Escape devolvendo foco

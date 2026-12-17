@@ -6,7 +6,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-5xl flex-col gap-3 px-5 py-8 text-sm text-ink-secondary sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <p className="font-serif text-base text-ink">Caderno Editorial</p>
         <div className="flex flex-wrap items-center gap-5 text-xs">
-          <span>Dados locais mocados (etapa frontend isolada)</span>
+          <span>Autenticação via auth-service; autores e artigos em dados locais</span>
           <Link
             href="/admin/login"
             className="font-medium text-ink underline decoration-border-strong hover:text-accent hover:decoration-accent"

@@ -43,9 +43,9 @@ function attachErrorCollectors(
   };
 }
 
-async function signInAsMockAdmin(page: Page) {
-  const email = getRequiredTestEnv("MOCK_ADMIN_EMAIL");
-  const password = getRequiredTestEnv("MOCK_ADMIN_PASSWORD");
+async function signInAsAdmin(page: Page) {
+  const email = getRequiredTestEnv("TEST_ADMIN_EMAIL");
+  const password = getRequiredTestEnv("TEST_ADMIN_PASSWORD");
 
   await page.goto("/admin/login");
   await page.getByLabel("E-mail de acesso").fill(email);
@@ -144,8 +144,8 @@ test.describe.serial("Blog público e Backoffice Editorial", () => {
     const errors = attachErrorCollectors(page, {
       allowedHttpErrorStatuses: [401],
     });
-    const email = getRequiredTestEnv("MOCK_ADMIN_EMAIL");
-    const password = getRequiredTestEnv("MOCK_ADMIN_PASSWORD");
+    const email = getRequiredTestEnv("TEST_ADMIN_EMAIL");
+    const password = getRequiredTestEnv("TEST_ADMIN_PASSWORD");
 
     // Usuário não autenticado é redirecionado para /admin/login
     await page.goto("/admin/authors");
@@ -175,7 +175,7 @@ test.describe.serial("Blog público e Backoffice Editorial", () => {
     const errors = attachErrorCollectors(page, {
       allowedHttpErrorStatuses: [409],
     });
-    await signInAsMockAdmin(page);
+    await signInAsAdmin(page);
 
     // Busca por nome
     const searchInput = page.getByLabel("Buscar autores por nome ou slug");
@@ -264,7 +264,7 @@ test.describe.serial("Blog público e Backoffice Editorial", () => {
     page,
   }) => {
     const errors = attachErrorCollectors(page);
-    await signInAsMockAdmin(page);
+    await signInAsAdmin(page);
 
     await page.getByRole("link", { name: "Artigos", exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/articles$/);
