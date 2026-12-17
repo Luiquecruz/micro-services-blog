@@ -14,6 +14,8 @@ Login do backoffice e emissão de JWT RS256. Contrato completo em `spec/spec.md`
 
 Copie `.env.example` para `.env` e preencha. Variáveis obrigatórias ausentes, vazias ou `CHANGE_ME` impedem a inicialização. A chave é um PEM RSA de pelo menos 2048 bits (`openssl genrsa -out private.pem 2048`); a pública correspondente vai em `AUTH_JWT_PUBLIC_KEY` do `content-service`.
 
+Opcionais: `AUTH_ACCESS_TOKEN_TTL_SECONDS` (padrão `28800`), `AUTH_LOGIN_MAX_FAILURES` (padrão `5`) e `AUTH_LOGIN_WINDOW_SECONDS` (padrão `900`). Depois de esgotar as falhas da janela, um e-mail recebe `429` com `Retry-After`; o contador fica na memória do processo.
+
 ## Comandos
 
 ```bash

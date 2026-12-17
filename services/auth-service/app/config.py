@@ -7,6 +7,10 @@ from cryptography.hazmat.primitives.serialization import load_pem_private_key
 PLACEHOLDER = "CHANGE_ME"
 MIN_RSA_KEY_BITS = 2048
 DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 28800
+# Five consecutive failures in 15 minutes tolerates ordinary typos by a real editor while keeping an online
+# password guess to at most five attempts per quarter hour for each email.
+DEFAULT_LOGIN_MAX_FAILURES = 5
+DEFAULT_LOGIN_WINDOW_SECONDS = 900
 
 
 class ConfigurationError(Exception):
@@ -20,6 +24,8 @@ class Settings:
     jwt_issuer: str
     jwt_audience: str
     access_token_ttl_seconds: int
+    login_max_failures: int
+    login_window_seconds: int
     app_env: str
 
 
@@ -46,17 +52,17 @@ def load_private_key(raw: str) -> RSAPrivateKey:
     return key
 
 
-def read_ttl(environ: Mapping[str, str]) -> int:
-    raw = environ.get("AUTH_ACCESS_TOKEN_TTL_SECONDS", "").strip()
+def read_positive_int(environ: Mapping[str, str], name: str, default: int) -> int:
+    raw = environ.get(name, "").strip()
     if not raw:
-        return DEFAULT_ACCESS_TOKEN_TTL_SECONDS
+        return default
     try:
-        ttl = int(raw)
+        value = int(raw)
     except ValueError as error:
-        raise ConfigurationError("AUTH_ACCESS_TOKEN_TTL_SECONDS must be a positive integer.") from error
-    if ttl <= 0:
-        raise ConfigurationError("AUTH_ACCESS_TOKEN_TTL_SECONDS must be a positive integer.")
-    return ttl
+        raise ConfigurationError(f"{name} must be a positive integer.") from error
+    if value <= 0:
+        raise ConfigurationError(f"{name} must be a positive integer.")
+    return value
 
 
 def load_settings(environ: Mapping[str, str]) -> Settings:
@@ -65,6 +71,10 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
         jwt_private_key=load_private_key(read_required(environ, "AUTH_JWT_PRIVATE_KEY")),
         jwt_issuer=read_required(environ, "AUTH_JWT_ISSUER"),
         jwt_audience=read_required(environ, "AUTH_JWT_AUDIENCE"),
-        access_token_ttl_seconds=read_ttl(environ),
+        access_token_ttl_seconds=read_positive_int(
+            environ, "AUTH_ACCESS_TOKEN_TTL_SECONDS", DEFAULT_ACCESS_TOKEN_TTL_SECONDS
+        ),
+        login_max_failures=read_positive_int(environ, "AUTH_LOGIN_MAX_FAILURES", DEFAULT_LOGIN_MAX_FAILURES),
+        login_window_seconds=read_positive_int(environ, "AUTH_LOGIN_WINDOW_SECONDS", DEFAULT_LOGIN_WINDOW_SECONDS),
         app_env=read_required(environ, "APP_ENV"),
     )

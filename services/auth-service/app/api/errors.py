@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.security.rate_limit import LoginRateLimitedError
 from app.services.authentication import InvalidCredentialsError
 
 logger = logging.getLogger(__name__)
@@ -16,6 +17,7 @@ TITLES = {
     404: "Recurso não encontrado",
     405: "Método não permitido",
     422: "Erro de validação",
+    429: "Muitas tentativas",
     500: "Erro interno",
     503: "Serviço indisponível",
 }
@@ -49,6 +51,12 @@ async def handle_invalid_credentials(request: Request, exc: InvalidCredentialsEr
     return problem(401, "E-mail ou senha inválidos.")
 
 
+async def handle_login_rate_limited(request: Request, exc: LoginRateLimitedError) -> JSONResponse:
+    response = problem(429, "Muitas tentativas de login. Tente novamente mais tarde.")
+    response.headers["Retry-After"] = str(exc.retry_after)
+    return response
+
+
 HTTP_ERROR_DETAILS = {
     404: "O recurso solicitado não existe.",
     405: "Método HTTP não permitido para este recurso.",
@@ -67,5 +75,6 @@ async def handle_unexpected_error(request: Request, exc: Exception) -> JSONRespo
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, handle_validation_error)
     app.add_exception_handler(InvalidCredentialsError, handle_invalid_credentials)
+    app.add_exception_handler(LoginRateLimitedError, handle_login_rate_limited)
     app.add_exception_handler(StarletteHTTPException, handle_http_error)
     app.add_exception_handler(Exception, handle_unexpected_error)

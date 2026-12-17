@@ -168,7 +168,7 @@ O `content-service` lê a chave pública em `AUTH_JWT_PUBLIC_KEY`. Ela precisa s
 O serviço encerra na inicialização se uma variável obrigatória estiver ausente, vazia ou com o valor `CHANGE_ME`.
 
 - Obrigatórias: `DATABASE_URL`, `AUTH_JWT_PRIVATE_KEY` (PEM RSA, mínimo 2048 bits), `AUTH_JWT_ISSUER`, `AUTH_JWT_AUDIENCE`, `APP_ENV`.
-- Opcional: `AUTH_ACCESS_TOKEN_TTL_SECONDS` (padrão `28800`).
+- Opcionais: `AUTH_ACCESS_TOKEN_TTL_SECONDS` (padrão `28800`), `AUTH_LOGIN_MAX_FAILURES` (padrão `5`) e `AUTH_LOGIN_WINDOW_SECONDS` (padrão `900`).
 - Seed: `SEED_ENABLED`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`.
 - O serviço não gera chave por conta própria: sem chave configurada, ele não sobe.
 
@@ -179,14 +179,14 @@ Comando `python -m app.cli seed`, seguindo os princípios de "Seed de dados inic
 ### Riscos
 
 - **Logout não revoga o token:** o BFF apaga o cookie, mas o JWT continua válido até o `exp` (até 8h). Mitigação na v1: TTL curto o bastante para o caso de uso; revogação entra com refresh token.
-- **Força bruta no login:** a v1 não define limite de tentativas (questão Q1).
+- **Força bruta no login:** o login bloqueia um e-mail por 15 minutos após 5 falhas seguidas, com `429` e `Retry-After`. O contador fica na memória do processo: reinicia junto com o serviço e, com várias instâncias, cada uma conta separado. Um atacante que conhece o e-mail de um editor consegue bloqueá-lo de propósito (negação de serviço); aceito na v1 porque o bloqueio expira sozinho.
 - **Rotação de chave:** a v1 tem uma só chave. O JWKS já usa `kid` e lista de chaves, então a rotação futura não quebra o formato.
 - **Chave pública copiada à mão:** enquanto o `content-service` ler `AUTH_JWT_PUBLIC_KEY`, trocar a chave exige atualizar os dois serviços.
 
 ### Questões abertas
 
-- **Q1:** a v1 limita tentativas de login (por e-mail e IP)? Se sim, em memória (simples, mas por instância) ou no banco.
-- **Q2:** 8h de TTL atende, ou prefere um valor menor? (Implementado com 8h como padrão, configurável; segue aberta para confirmação.)
+- **Q1 (fechada):** o login limita tentativas **por e-mail**, em memória, com 5 falhas em 15 minutos (`AUTH_LOGIN_MAX_FAILURES`, `AUTH_LOGIN_WINDOW_SECONDS`). Não há limite por IP: o único cliente do `auth-service` é o BFF, então todo login chega do mesmo IP e um limite por IP bloquearia todos os editores de uma vez. O contador no banco só se justifica quando houver mais de uma instância.
+- **Q2 (fechada):** o TTL padrão continua em 8h, configurável. Reavaliar quando houver refresh token.
 
 ### Estado da implementação (Etapa 0)
 
@@ -194,7 +194,7 @@ Implementado em `services/auth-service` (Python 3.14, FastAPI 0.168, SQLAlchemy 
 
 - **Verificado:** suíte `pytest` com 66 testes passando contra PostgreSQL real, incluindo o ciclo `alembic downgrade base` e `upgrade head`. Servidor real iniciado com `uvicorn`, migration e seed rodados pelo CLI, e chamadas HTTP: `GET /health` 200; `GET /.well-known/jwks.json` 200 com `Cache-Control: public, max-age=300`; login válido 200 (e-mail com maiúsculas e espaços aceito); senha errada e e-mail inexistente 401; JSON malformado 400; e-mail inválido e senha vazia 422; rota inexistente 404 em `problem+json`; seed repetido sem duplicar; seed bloqueado com `APP_ENV=production`. A assinatura do token foi conferida de forma independente com `openssl dgst -sha256 -verify` contra a chave pública (`Verified OK`) e falhou com o payload adulterado. `kid`, `iss`, `aud`, `roles`, `scope` e TTL de 28800s conferem com o contrato.
 - **Não verificado:** o token ainda não foi apresentado ao middleware `AuthenticateBackofficeJwt` do `content-service`, porque não há PHP na máquina de desenvolvimento. A equivalência é apenas por OpenSSL (a mesma primitiva de `openssl_verify`). Falta também rodar o serviço em contêiner e testar concorrência de logins.
-- **Fora da v1 e ainda aberto:** limite de tentativas de login (Q1).
+- **Limite de tentativas (Q1):** 82 testes passam (16 do limitador e do `429`). Valem só dentro de um processo; não há teste com duas instâncias.
 
 ---
 
