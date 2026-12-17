@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package author.v1;
+
+service AuthorService {
+  rpc GetAuthorForPublication(GetAuthorForPublicationRequest)
+      returns (GetAuthorForPublicationResponse);
+
+  rpc GetPublicAuthor(GetPublicAuthorRequest)
+      returns (GetPublicAuthorResponse);
+
+  rpc BatchGetPublicAuthors(BatchGetPublicAuthorsRequest)
+      returns (BatchGetPublicAuthorsResponse);
+}
+
+message PublicAuthor {
+  string author_id = 1;
+  string name = 2;
+  string slug = 3;
+  string bio = 4;
+  string avatar_url = 5;
+  bool is_active = 6;
+}
+
+message GetAuthorForPublicationRequest {
+  string author_id = 1;
+}
+
+message GetAuthorForPublicationResponse {
+  string author_id = 1;
+  string name = 2;
+  string slug = 3;
+  bool eligible_for_publication = 4;
+}
+
+message GetPublicAuthorRequest {
+  string author_id = 1;
+}
+
+message GetPublicAuthorResponse {
+  PublicAuthor author = 1;
+}
+
+message BatchGetPublicAuthorsRequest {
+  repeated string author_ids = 1;
+}
+
+message BatchGetPublicAuthorsResponse {
+  map<string, PublicAuthor> authors = 1;
+}
