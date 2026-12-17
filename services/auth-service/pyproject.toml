@@ -1,0 +1,22 @@
+[project]
+name = "auth-service"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168",
+    "uvicorn[standard]>=0.58",
+    "sqlalchemy>=2.1",
+    "psycopg[binary]>=3.3",
+    "alembic>=1.20",
+    "argon2-cffi>=25.1",
+    "pyjwt[crypto]>=2.15",
+    "pydantic-settings>=2.16",
+    "email-validator>=2.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9.2", "httpx>=0.29"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
