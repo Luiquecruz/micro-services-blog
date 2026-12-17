@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
-import { buildTestApp, resetAuthors } from './helpers.ts';
+import { buildTestApp, resetAuthors } from '#tests/helpers.ts';
 
 let context: Awaited<ReturnType<typeof buildTestApp>>;
 

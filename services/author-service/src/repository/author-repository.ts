@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
-import type { Author, AuthorPatch, AuthorStatus, CreateAuthorInput } from '../domain/author.ts';
-import { SlugConflictError } from '../domain/errors.ts';
+import type { Author, AuthorPatch, AuthorStatus, CreateAuthorInput } from '#domain/author.ts';
+import { SlugConflictError } from '#domain/errors.ts';
 
 export interface ListFilter {
   query?: string | undefined;

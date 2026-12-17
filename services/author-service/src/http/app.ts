@@ -1,11 +1,11 @@
 import Fastify from 'fastify';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { toAdminAuthor, toPublicAuthor } from '../domain/author.ts';
-import { AuthorNotFoundError, BadRequestError, DomainValidationError, SlugConflictError } from '../domain/errors.ts';
-import type { AuthorService } from '../service/author-service.ts';
-import { hasBackofficeAccess } from './jwt.ts';
-import type { TokenVerifier } from './jwt.ts';
-import { sendProblem } from './problem.ts';
+import { toAdminAuthor, toPublicAuthor } from '#domain/author.ts';
+import { AuthorNotFoundError, BadRequestError, DomainValidationError, SlugConflictError } from '#domain/errors.ts';
+import type { AuthorService } from '#service/author-service.ts';
+import { hasBackofficeAccess } from '#http/jwt.ts';
+import type { TokenVerifier } from '#http/jwt.ts';
+import { sendProblem } from '#http/problem.ts';
 
 export interface AppDependencies {
   service: AuthorService;

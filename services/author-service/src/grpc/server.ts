@@ -1,9 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
-import { isUuid } from '../domain/author.ts';
-import type { Author } from '../domain/author.ts';
-import type { AuthorRepository } from '../repository/author-repository.ts';
+import { isUuid } from '#domain/author.ts';
+import type { Author } from '#domain/author.ts';
+import type { AuthorRepository } from '#repository/author-repository.ts';
 
 export interface GrpcDependencies {
   repository: AuthorRepository;

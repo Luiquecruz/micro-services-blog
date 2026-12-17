@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
-import { ConfigError, loadConfig } from '../src/config.ts';
-import { baseEnv, generateSigningKeys } from './helpers.ts';
+import { ConfigError, loadConfig } from '#config.ts';
+import { baseEnv, generateSigningKeys } from '#tests/helpers.ts';
 
 let env: Record<string, string>;
 

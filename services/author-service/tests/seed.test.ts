@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { after, beforeEach, describe, it } from 'node:test';
-import { SeedError, runSeed } from '../src/seed.ts';
-import { createTestPool, resetAuthors } from './helpers.ts';
+import { SeedError, runSeed } from '#seed.ts';
+import { createTestPool, resetAuthors } from '#tests/helpers.ts';
 
 const pool = createTestPool();
 const enabled = { SEED_ENABLED: 'true', APP_ENV: 'local' };

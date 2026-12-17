@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DomainValidationError } from './errors.ts';
+import { DomainValidationError } from '#domain/errors.ts';
 
 export type AuthorStatus = 'active' | 'inactive';
 

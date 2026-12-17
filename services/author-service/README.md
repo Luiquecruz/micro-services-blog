@@ -17,6 +17,10 @@ gRPC: `GetAuthorForPublication`, `GetPublicAuthor`, `BatchGetPublicAuthors` (at�
 
 Copie `.env.example` para `.env`. Variáveis obrigatórias ausentes, vazias ou `CHANGE_ME` impedem a inicialização. Informe exatamente uma entre `AUTH_JWT_PUBLIC_KEY` (PEM SPKI) e `AUTH_JWKS_URL`.
 
+## Imports
+
+Os imports usam o campo `imports` do `package.json`, o equivalente do mapeamento PSR-4 do Composer: `#domain/author.ts` aponta para `src/domain/author.ts`, e `#tests/helpers.ts` para `tests/helpers.ts`. O Node e o `tsc` leem o mesmo mapa, então não há `../`. A extensão `.ts` é obrigatória, porque o Node só remove os tipos e não reescreve caminhos.
+
 ## Comandos
 
 ```bash

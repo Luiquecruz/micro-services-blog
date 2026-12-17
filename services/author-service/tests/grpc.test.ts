@@ -3,9 +3,9 @@ import path from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
-import { startGrpcServer } from '../src/grpc/server.ts';
-import { AuthorRepository } from '../src/repository/author-repository.ts';
-import { createTestPool, resetAuthors } from './helpers.ts';
+import { startGrpcServer } from '#grpc/server.ts';
+import { AuthorRepository } from '#repository/author-repository.ts';
+import { createTestPool, resetAuthors } from '#tests/helpers.ts';
 
 const PROTO_PATH = path.resolve(import.meta.dirname, '../../../proto/author/v1/author.proto');
 const TOKEN = 'service-token-for-tests';

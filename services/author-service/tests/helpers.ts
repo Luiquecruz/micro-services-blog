@@ -55,10 +55,10 @@ export async function signToken(privateKey: CryptoKey, options: TokenOptions = {
 }
 
 export async function buildTestApp(logStream?: { write(chunk: string): void }) {
-  const { AuthorRepository } = await import('../src/repository/author-repository.ts');
-  const { AuthorService } = await import('../src/service/author-service.ts');
-  const { createTokenVerifier } = await import('../src/http/jwt.ts');
-  const { buildApp } = await import('../src/http/app.ts');
+  const { AuthorRepository } = await import('#repository/author-repository.ts');
+  const { AuthorService } = await import('#service/author-service.ts');
+  const { createTokenVerifier } = await import('#http/jwt.ts');
+  const { buildApp } = await import('#http/app.ts');
 
   const keys = await generateSigningKeys();
   const pool = createTestPool();

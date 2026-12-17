@@ -27,5 +27,9 @@
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "typescript": "^7.0.2"
+  },
+  "imports": {
+    "#tests/*": "./tests/*",
+    "#*": "./src/*"
   }
 }

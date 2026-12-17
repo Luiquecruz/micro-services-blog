@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, it } from 'node:test';
-import { createTestPool, resetAuthors } from './helpers.ts';
+import { createTestPool, resetAuthors } from '#tests/helpers.ts';
 
 const pool = createTestPool();
 

@@ -1,7 +1,7 @@
-import { isUuid, isValidSlug, parseCreateInput, parsePatchInput } from '../domain/author.ts';
-import type { Author, AuthorStatus } from '../domain/author.ts';
-import { AuthorNotFoundError, BadRequestError } from '../domain/errors.ts';
-import type { AuthorRepository } from '../repository/author-repository.ts';
+import { isUuid, isValidSlug, parseCreateInput, parsePatchInput } from '#domain/author.ts';
+import type { Author, AuthorStatus } from '#domain/author.ts';
+import { AuthorNotFoundError, BadRequestError } from '#domain/errors.ts';
+import type { AuthorRepository } from '#repository/author-repository.ts';
 
 export interface AuthorPage {
   items: Author[];

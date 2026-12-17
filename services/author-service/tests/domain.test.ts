@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parseCreateInput, parsePatchInput, toAdminAuthor, toPublicAuthor } from '../src/domain/author.ts';
-import type { Author } from '../src/domain/author.ts';
-import { DomainValidationError } from '../src/domain/errors.ts';
+import { parseCreateInput, parsePatchInput, toAdminAuthor, toPublicAuthor } from '#domain/author.ts';
+import type { Author } from '#domain/author.ts';
+import { DomainValidationError } from '#domain/errors.ts';
 
 const valid = { name: 'Ana Silva', slug: 'ana-silva' };
 

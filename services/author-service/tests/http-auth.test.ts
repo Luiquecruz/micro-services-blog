@@ -3,8 +3,8 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, describe, it } from 'node:test';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
-import { createTokenVerifier } from '../src/http/jwt.ts';
-import { AUDIENCE, ISSUER, buildTestApp, resetAuthors, signToken } from './helpers.ts';
+import { createTokenVerifier } from '#http/jwt.ts';
+import { AUDIENCE, ISSUER, buildTestApp, resetAuthors, signToken } from '#tests/helpers.ts';
 
 let context: Awaited<ReturnType<typeof buildTestApp>>;
 const LIST_URL = '/v1/admin/authors';

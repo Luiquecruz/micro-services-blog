@@ -1,10 +1,10 @@
 import { Pool } from 'pg';
-import { ConfigError, loadConfig } from './config.ts';
-import { buildApp } from './http/app.ts';
-import { createTokenVerifier } from './http/jwt.ts';
-import { startGrpcServer } from './grpc/server.ts';
-import { AuthorRepository } from './repository/author-repository.ts';
-import { AuthorService } from './service/author-service.ts';
+import { ConfigError, loadConfig } from '#config.ts';
+import { buildApp } from '#http/app.ts';
+import { createTokenVerifier } from '#http/jwt.ts';
+import { startGrpcServer } from '#grpc/server.ts';
+import { AuthorRepository } from '#repository/author-repository.ts';
+import { AuthorService } from '#service/author-service.ts';
 
 async function main(): Promise<void> {
   const config = loadConfig(process.env);

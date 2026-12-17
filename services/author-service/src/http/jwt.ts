@@ -1,6 +1,6 @@
 import { createRemoteJWKSet, importSPKI, jwtVerify } from 'jose';
 import type { JWTPayload } from 'jose';
-import type { Config } from '../config.ts';
+import type { Config } from '#config.ts';
 
 export type TokenVerifier = (token: string) => Promise<JWTPayload>;
 
