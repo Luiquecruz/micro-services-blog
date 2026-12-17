@@ -16,8 +16,15 @@ export default async function ProtectedAdminLayout({
 
   return (
     <div className="flex min-h-full flex-col bg-paper text-ink lg:flex-row">
+      <a href="#conteudo-principal" className="skip-link">
+        Pular para o conteúdo principal
+      </a>
       <AdminSidebar userEmail={session.email} />
-      <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+      <main
+        id="conteudo-principal"
+        tabIndex={-1}
+        className="min-w-0 flex-1 px-5 py-8 outline-none sm:px-8 lg:px-10 lg:py-10"
+      >
         <div className="mx-auto max-w-5xl">{children}</div>
       </main>
     </div>

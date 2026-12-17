@@ -53,7 +53,11 @@ export function AdminSidebar({ userEmail }: AdminSidebarProps) {
             href="/admin/authors"
             className="inline-flex items-center gap-2.5 text-ink"
           >
-            <BookOpenText className="h-5 w-5 text-accent" strokeWidth={1.75} />
+            <BookOpenText
+              className="h-5 w-5 text-accent"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             <span className="font-serif text-lg font-semibold tracking-tight">
               Backoffice Editorial
             </span>
@@ -64,12 +68,16 @@ export function AdminSidebar({ userEmail }: AdminSidebarProps) {
             className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-accent lg:mt-2 lg:flex"
           >
             <span>Ver blog público</span>
-            <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <ExternalLink
+              className="h-3.5 w-3.5"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           </Link>
         </div>
 
         <nav
-          aria-label="Menu do backoffice"
+          aria-label="Seções do backoffice"
           className="mt-5 flex gap-2 lg:mt-8 lg:flex-col lg:gap-1"
         >
           {navItems.map((item) => {
@@ -90,6 +98,7 @@ export function AdminSidebar({ userEmail }: AdminSidebarProps) {
                     item.active ? "text-accent" : "text-ink-muted"
                   }`}
                   strokeWidth={1.75}
+                  aria-hidden="true"
                 />
                 <span>{item.label}</span>
               </Link>
@@ -112,7 +121,7 @@ export function AdminSidebar({ userEmail }: AdminSidebarProps) {
           disabled={loggingOut}
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-border-strong bg-paper px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-subtle disabled:opacity-60"
         >
-          <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>{loggingOut ? "Saindo..." : "Sair"}</span>
         </button>
       </div>

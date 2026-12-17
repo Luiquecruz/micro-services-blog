@@ -8,8 +8,13 @@ export default function BlogLayout({
 }>) {
   return (
     <div className="flex min-h-full flex-col bg-paper text-ink">
+      <a href="#conteudo-principal" className="skip-link">
+        Pular para o conteúdo principal
+      </a>
       <SiteHeader />
-      <main className="flex-1">{children}</main>
+      <main id="conteudo-principal" tabIndex={-1} className="flex-1 outline-none">
+        {children}
+      </main>
       <SiteFooter />
     </div>
   );

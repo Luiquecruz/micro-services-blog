@@ -49,7 +49,7 @@ async function signInAsMockAdmin(page: Page) {
 
   await page.goto("/admin/login");
   await page.getByLabel("E-mail de acesso").fill(email);
-  await page.getByLabel("Senha").fill(password);
+  await page.getByLabel("Senha", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Entrar no backoffice" }).click();
   await expect(page).toHaveURL(/\/admin\/authors$/);
 }
@@ -153,7 +153,7 @@ test.describe.serial("Blog público e Backoffice Editorial", () => {
 
     // Credencial inválida mostra erro claro e permanece no login
     await page.getByLabel("E-mail de acesso").fill(email);
-    await page.getByLabel("Senha").fill("invalid-attempt-value");
+    await page.getByLabel("Senha", { exact: true }).fill("invalid-attempt-value");
     await page.getByRole("button", { name: "Entrar no backoffice" }).click();
     await expect(
       page.locator('form [role="alert"]'),
@@ -161,7 +161,7 @@ test.describe.serial("Blog público e Backoffice Editorial", () => {
     await expect(page).toHaveURL(/\/admin\/login$/);
 
     // Login válido autentica e redireciona para /admin/authors
-    await page.getByLabel("Senha").fill(password);
+    await page.getByLabel("Senha", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Entrar no backoffice" }).click();
     await expect(page).toHaveURL(/\/admin\/authors$/);
     await expect(page.getByText(email)).toBeVisible();
@@ -180,16 +180,26 @@ test.describe.serial("Blog público e Backoffice Editorial", () => {
     // Busca por nome
     const searchInput = page.getByLabel("Buscar autores por nome ou slug");
     await searchInput.fill("Ana");
-    await expect(page.getByText("Ana Silva")).toBeVisible();
-    await expect(page.getByText("Bruno Costa")).toHaveCount(0);
+    await expect(
+      page.getByRole("rowheader", { name: /Ana Silva/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("rowheader", { name: /Bruno Costa/ }),
+    ).toHaveCount(0);
 
     await searchInput.fill("");
-    await expect(page.getByText("Bruno Costa")).toBeVisible();
+    await expect(
+      page.getByRole("rowheader", { name: /Bruno Costa/ }),
+    ).toBeVisible();
 
     // Filtro por status inativo
     await page.getByLabel("Status").selectOption("inactive");
-    await expect(page.getByText("Diego Ferreira")).toBeVisible();
-    await expect(page.getByText("Ana Silva")).toHaveCount(0);
+    await expect(
+      page.getByRole("rowheader", { name: /Diego Ferreira/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("rowheader", { name: /Ana Silva/ }),
+    ).toHaveCount(0);
     await page.getByLabel("Status").selectOption("all");
 
     // Criar novo autor
@@ -202,7 +212,9 @@ test.describe.serial("Blog público e Backoffice Editorial", () => {
       .fill("Especialista em resiliência e arquitetura de borda.");
     await page.getByRole("button", { name: "Cadastrar autor" }).click();
     await expect(page).toHaveURL(/\/admin\/authors$/);
-    await expect(page.getByText("Elena Ramos")).toBeVisible();
+    await expect(
+      page.getByRole("rowheader", { name: /Elena Ramos/ }),
+    ).toBeVisible();
 
     // Tentar criar com slug duplicado -> 409 Conflict exibido na UI
     await page.getByRole("link", { name: "Novo autor" }).click();
@@ -223,7 +235,9 @@ test.describe.serial("Blog público e Backoffice Editorial", () => {
     await page.getByLabel("Nome público").fill("Elena Ramos Silva");
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page).toHaveURL(/\/admin\/authors$/);
-    await expect(page.getByText("Elena Ramos Silva")).toBeVisible();
+    await expect(
+      page.getByRole("rowheader", { name: /Elena Ramos Silva/ }),
+    ).toBeVisible();
 
     // Inativar via <dialog> nativo de confirmação
     const updatedRow = page.locator("tr", { hasText: "Elena Ramos Silva" });
@@ -231,13 +245,17 @@ test.describe.serial("Blog público e Backoffice Editorial", () => {
     const dialog = page.locator("dialog[open]");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Confirmar inativação" }).click();
-    await expect(updatedRow.getByText("Inativo")).toBeVisible();
+    await expect(
+      updatedRow.getByText("Inativo", { exact: true }),
+    ).toBeVisible();
 
     // Reativar via <dialog> nativo de confirmação
     await updatedRow.getByRole("button", { name: "Ativar" }).click();
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Confirmar ativação" }).click();
-    await expect(updatedRow.getByText("Ativo")).toBeVisible();
+    await expect(
+      updatedRow.getByText("Ativo", { exact: true }),
+    ).toBeVisible();
 
     errors.assertClean();
   });

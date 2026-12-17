@@ -119,7 +119,7 @@ export function ArticleForm({
         href="/admin/articles"
         className="inline-flex items-center gap-2 text-sm font-medium text-ink-secondary transition-colors hover:text-accent"
       >
-        <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+        <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         <span>Voltar para artigos</span>
       </Link>
 
@@ -150,11 +150,12 @@ export function ArticleForm({
         {isDraftWithInactiveAuthor && originalAuthor && (
           <div
             role="status"
-            className="flex items-start gap-3 rounded-xl border border-[#9a6316]/35 bg-[#fbf3e4] px-4 py-3.5 text-sm text-ink"
+            className="flex items-start gap-3 rounded-xl border border-[#7d4f0e]/35 bg-[#fbf3e4] px-4 py-3.5 text-sm text-ink"
           >
             <AlertTriangle
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#9a6316]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-[#7d4f0e]"
               strokeWidth={2}
+              aria-hidden="true"
             />
             <div>
               <p className="font-semibold">
@@ -175,6 +176,7 @@ export function ArticleForm({
             <Info
               className="mt-0.5 h-4 w-4 shrink-0 text-ink-secondary"
               strokeWidth={2}
+              aria-hidden="true"
             />
             <div>
               <p className="font-semibold">
@@ -276,6 +278,12 @@ export function ArticleForm({
               id="article-author"
               name="author_id"
               value={authorId}
+              aria-invalid={Boolean(fieldErrors.author_id)}
+              aria-describedby={
+                fieldErrors.author_id
+                  ? "article-author-hint article-author-error"
+                  : "article-author-hint"
+              }
               onChange={(e) => setAuthorId(e.target.value)}
               className="mt-1.5 block w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent"
             >
@@ -291,11 +299,11 @@ export function ArticleForm({
                 </option>
               ))}
             </select>
-            <p className="mt-1.5 text-xs text-ink-muted">
+            <p id="article-author-hint" className="mt-1.5 text-xs text-ink-muted">
               A lista oferece somente autores ativos. Rascunhos podem ser salvos sem autor ou com autor inativo herdado, mas exigem um autor ativo para publicação.
             </p>
             {fieldErrors.author_id && (
-              <p className="mt-1.5 text-xs text-accent">
+              <p id="article-author-error" className="mt-1.5 text-xs text-accent">
                 {fieldErrors.author_id[0]}
               </p>
             )}
@@ -345,7 +353,7 @@ export function ArticleForm({
                 onClick={() => void submitArticle("draft")}
                 className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:opacity-60"
               >
-                <Save className="h-4 w-4" strokeWidth={1.75} />
+                <Save className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>Salvar rascunho</span>
               </button>
             )}
@@ -356,7 +364,7 @@ export function ArticleForm({
               onClick={() => void submitArticle("published")}
               className="inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Send className="h-4 w-4" strokeWidth={1.75} />
+              <Send className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>
                 {article?.status === "published"
                   ? "Salvar alterações"
@@ -365,7 +373,7 @@ export function ArticleForm({
             </button>
 
             {!canPublish && (
-              <span className="text-xs text-[#9a6316]">
+              <span className="text-xs font-medium text-[#7d4f0e]">
                 Selecione um autor ativo para habilitar a publicação.
               </span>
             )}

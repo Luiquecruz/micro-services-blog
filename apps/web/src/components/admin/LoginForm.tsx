@@ -97,17 +97,18 @@ export function LoginForm() {
           />
           <button
             type="button"
+            aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
             onClick={() => setShowPassword((prev) => !prev)}
             className="absolute inset-y-1.5 right-1.5 inline-flex items-center gap-1 rounded-md px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
           >
             {showPassword ? (
               <>
-                <EyeOff className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <EyeOff className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>Ocultar</span>
               </>
             ) : (
               <>
-                <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <Eye className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>Mostrar</span>
               </>
             )}
@@ -118,9 +119,9 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={submitting}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        className="touch-target inline-flex w-full items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <LockKeyhole className="h-4 w-4" strokeWidth={1.75} />
+        <LockKeyhole className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         <span>{submitting ? "Entrando..." : "Entrar no backoffice"}</span>
       </button>
     </form>

@@ -129,7 +129,7 @@ export function AuthorsManager({ initialData }: AuthorsManagerProps) {
           href="/admin/authors/new"
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-accent"
         >
-          <Plus className="h-4 w-4" strokeWidth={2} />
+          <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           <span>Novo autor</span>
         </Link>
       </div>
@@ -139,6 +139,7 @@ export function AuthorsManager({ initialData }: AuthorsManagerProps) {
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
             strokeWidth={1.75}
+            aria-hidden="true"
           />
           <label htmlFor="authors-search" className="sr-only">
             Buscar autores por nome ou slug
@@ -280,7 +281,7 @@ export function AuthorsManager({ initialData }: AuthorsManagerProps) {
                           href={`/admin/authors/${author.id}`}
                           className="rounded-md border border-border-strong bg-paper px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-ink"
                         >
-                          Editar
+                          Editar <span className="sr-only">{author.name}</span>
                         </Link>
                         <button
                           type="button"
@@ -291,7 +292,8 @@ export function AuthorsManager({ initialData }: AuthorsManagerProps) {
                               : "border-[#1e5c45]/30 bg-[#e8f3ee] text-[#1e5c45] hover:border-[#1e5c45]"
                           }`}
                         >
-                          {isActive ? "Inativar" : "Ativar"}
+                          {isActive ? "Inativar" : "Ativar"}{" "}
+                          <span className="sr-only">{author.name}</span>
                         </button>
                       </div>
                     </td>
@@ -304,7 +306,7 @@ export function AuthorsManager({ initialData }: AuthorsManagerProps) {
       </div>
 
       <div className="mt-4 flex items-center justify-between text-xs text-ink-secondary">
-        <span>
+        <span aria-live="polite">
           Total: {data.total} {data.total === 1 ? "autor" : "autores"}
         </span>
 

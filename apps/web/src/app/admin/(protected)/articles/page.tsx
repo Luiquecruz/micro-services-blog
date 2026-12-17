@@ -1,9 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, Plus } from "lucide-react";
 import { formatDatePtBr } from "@/lib/format";
 import { listAdminArticles } from "@/lib/mock-store";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Gerenciar artigos",
+};
 
 export default function AdminArticlesPage() {
   const articles = listAdminArticles();
@@ -24,7 +29,7 @@ export default function AdminArticlesPage() {
           href="/admin/articles/new"
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-accent"
         >
-          <Plus className="h-4 w-4" strokeWidth={2} />
+          <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           <span>Novo artigo</span>
         </Link>
       </div>
@@ -80,8 +85,12 @@ export default function AdminArticlesPage() {
                           {article.author.name}
                         </span>
                         {isInactiveAuthor && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#fbf3e4] px-2 py-0.5 text-[11px] font-medium text-[#9a6316]">
-                            <AlertTriangle className="h-3 w-3" strokeWidth={2} />
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#fbf3e4] px-2 py-0.5 text-[11px] font-medium text-[#7d4f0e]">
+                            <AlertTriangle
+                              className="h-3 w-3"
+                              strokeWidth={2}
+                              aria-hidden="true"
+                            />
                             Inativo
                           </span>
                         )}
@@ -112,7 +121,7 @@ export default function AdminArticlesPage() {
                       href={`/admin/articles/${article.id}`}
                       className="rounded-md border border-border-strong bg-paper px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink"
                     >
-                      Editar
+                      Editar <span className="sr-only">{article.title}</span>
                     </Link>
                   </td>
                 </tr>

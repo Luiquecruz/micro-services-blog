@@ -81,7 +81,7 @@ export function AuthorForm({ mode, author }: AuthorFormProps) {
         href="/admin/authors"
         className="inline-flex items-center gap-2 text-sm font-medium text-ink-secondary transition-colors hover:text-accent"
       >
-        <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+        <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         <span>Voltar para autores</span>
       </Link>
 
@@ -135,12 +135,16 @@ export function AuthorForm({ mode, author }: AuthorFormProps) {
             minLength={2}
             maxLength={120}
             value={name}
+            aria-invalid={Boolean(fieldErrors.name)}
+            aria-describedby={fieldErrors.name ? "author-name-error" : undefined}
             onChange={(e) => handleNameChange(e.target.value)}
             placeholder="Ex.: Elena Ramos"
             className="mt-1.5 block w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent"
           />
           {fieldErrors.name && (
-            <p className="mt-1.5 text-xs text-accent">{fieldErrors.name[0]}</p>
+            <p id="author-name-error" className="mt-1.5 text-xs text-accent">
+              {fieldErrors.name[0]}
+            </p>
           )}
         </div>
 
@@ -154,6 +158,12 @@ export function AuthorForm({ mode, author }: AuthorFormProps) {
             type="text"
             required
             value={slug}
+            aria-invalid={Boolean(fieldErrors.slug)}
+            aria-describedby={
+              fieldErrors.slug
+                ? "author-slug-hint author-slug-error"
+                : "author-slug-hint"
+            }
             onChange={(e) => {
               setSlugTouched(true);
               setSlug(e.target.value);
@@ -161,11 +171,13 @@ export function AuthorForm({ mode, author }: AuthorFormProps) {
             placeholder="elena-ramos"
             className="mt-1.5 block w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 font-mono text-sm text-ink focus:border-accent"
           />
-          <p className="mt-1.5 text-xs text-ink-muted">
+          <p id="author-slug-hint" className="mt-1.5 text-xs text-ink-muted">
             Normalizado automaticamente para minúsculas e hifens. Alterar o slug muda a URL pública `/authors/{slug}`.
           </p>
           {fieldErrors.slug && (
-            <p className="mt-1.5 text-xs text-accent">{fieldErrors.slug[0]}</p>
+            <p id="author-slug-error" className="mt-1.5 text-xs text-accent">
+              {fieldErrors.slug[0]}
+            </p>
           )}
         </div>
 
@@ -179,15 +191,23 @@ export function AuthorForm({ mode, author }: AuthorFormProps) {
             rows={4}
             maxLength={1000}
             value={bio}
+            aria-invalid={Boolean(fieldErrors.bio)}
+            aria-describedby={
+              fieldErrors.bio
+                ? "author-bio-hint author-bio-error"
+                : "author-bio-hint"
+            }
             onChange={(e) => setBio(e.target.value)}
             placeholder="Breve apresentação editorial em texto puro..."
             className="mt-1.5 block w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent"
           />
-          <p className="mt-1.5 text-xs text-ink-muted">
+          <p id="author-bio-hint" className="mt-1.5 text-xs text-ink-muted">
             Deixe em branco para salvar como nulo. Máximo de 1000 caracteres.
           </p>
           {fieldErrors.bio && (
-            <p className="mt-1.5 text-xs text-accent">{fieldErrors.bio[0]}</p>
+            <p id="author-bio-error" className="mt-1.5 text-xs text-accent">
+              {fieldErrors.bio[0]}
+            </p>
           )}
         </div>
 
@@ -201,15 +221,21 @@ export function AuthorForm({ mode, author }: AuthorFormProps) {
             type="url"
             maxLength={500}
             value={avatarUrl}
+            aria-invalid={Boolean(fieldErrors.avatar_url)}
+            aria-describedby={
+              fieldErrors.avatar_url
+                ? "author-avatar-hint author-avatar-error"
+                : "author-avatar-hint"
+            }
             onChange={(e) => setAvatarUrl(e.target.value)}
             placeholder="https://cdn.example.com/authors/elena-ramos.jpg"
             className="mt-1.5 block w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent"
           />
-          <p className="mt-1.5 text-xs text-ink-muted">
+          <p id="author-avatar-hint" className="mt-1.5 text-xs text-ink-muted">
             Apenas endereços https:// são aceitos. Deixe em branco para limpar.
           </p>
           {fieldErrors.avatar_url && (
-            <p className="mt-1.5 text-xs text-accent">
+            <p id="author-avatar-error" className="mt-1.5 text-xs text-accent">
               {fieldErrors.avatar_url[0]}
             </p>
           )}
@@ -219,9 +245,9 @@ export function AuthorForm({ mode, author }: AuthorFormProps) {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-accent disabled:opacity-60"
+            className="touch-target inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-accent disabled:opacity-60"
           >
-            <Save className="h-4 w-4" strokeWidth={1.75} />
+            <Save className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             <span>
               {saving
                 ? "Salvando..."
