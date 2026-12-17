@@ -1,0 +1,613 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Content Service API",
+    "version": "1.0.0",
+    "description": "API-only microservice responsável por artigos publicados e rascunhos do micro-services-blog. Mantém apenas author_id no banco local e consulta elegibilidade e dados públicos de autores via AuthorServiceGateway (gRPC / stub)."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8001",
+      "description": "Ambiente local (php artisan serve --port=8001)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Monitoramento de disponibilidade e conexão com o banco"
+    },
+    {
+      "name": "Public Articles",
+      "description": "Endpoints públicos de leitura de artigos publicados"
+    },
+    {
+      "name": "Admin Articles",
+      "description": "Endpoints administrativos protegidos por JWT RS256 emitido pelo auth-service"
+    }
+  ],
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Healthcheck do serviço",
+        "description": "Verifica se a aplicação responde e executa SELECT 1 no banco configurado.",
+        "responses": {
+          "200": {
+            "description": "Serviço saudável",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/articles": {
+      "get": {
+        "tags": ["Public Articles"],
+        "summary": "Listar artigos publicados",
+        "description": "Retorna artigos com status=published paginados e ordenados por published_at DESC. Hidrata autores em lote via batchGetPublicAuthors sem N+1.",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 80 },
+            "example": "Arquitetura"
+          },
+          {
+            "name": "author_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" },
+            "example": "11111111-1111-4111-8111-111111111101"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista paginada de artigos publicados",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedArticles" }
+              }
+            }
+          },
+          "422": {
+            "description": "Parâmetros de query inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/articles/{slug}": {
+      "get": {
+        "tags": ["Public Articles"],
+        "summary": "Obter artigo publicado por slug",
+        "description": "Retorna os dados completos de um artigo publicado. Rascunhos ou slugs inexistentes retornam 404. Se o autor estiver inativo, o artigo continua visível com author.is_active=false.",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "example": "separando-identidade-e-autoria-editorial"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Artigo publicado encontrado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Article" }
+              }
+            }
+          },
+          "404": {
+            "description": "Artigo não encontrado ou ainda em rascunho",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/articles": {
+      "get": {
+        "tags": ["Admin Articles"],
+        "summary": "Listar todos os artigos (rascunhos e publicados)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Filtro case-insensitive por título ou slug",
+            "schema": { "type": "string", "maxLength": 120 }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["draft", "published"] }
+          },
+          {
+            "name": "author_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista paginada de artigos do backoffice",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedArticles" }
+              }
+            }
+          },
+          "401": {
+            "description": "Token Bearer ausente, inválido ou expirado",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "403": {
+            "description": "Token válido sem permissão de backoffice",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Admin Articles"],
+        "summary": "Criar artigo (rascunho ou publicado)",
+        "description": "Rascunhos aceitam author_id nulo. Publicar exige author_id de um autor elegível (status=active no author-service).",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateArticleRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Artigo criado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Article" }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão de backoffice",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "409": {
+            "description": "Slug já utilizado por outro artigo",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "422": {
+            "description": "Erro de validação ou autor inelegível",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/articles/author-counts": {
+      "get": {
+        "tags": ["Admin Articles"],
+        "summary": "Contar artigos por author_id",
+        "description": "Endpoint auxiliar para o Next.js (BFF) agregar quantidade de artigos associados a cada autor sem criar dependência cíclica no author-service.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "author_ids",
+            "in": "query",
+            "required": false,
+            "description": "Lista de UUIDs separados por vírgula (máximo 100)",
+            "schema": { "type": "string" },
+            "example": "11111111-1111-4111-8111-111111111101,11111111-1111-4111-8111-111111111104"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mapa de contagem por author_id",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthorCountsResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão de backoffice",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "422": {
+            "description": "Lista de UUIDs inválida ou acima de 100 itens",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/articles/{id}": {
+      "get": {
+        "tags": ["Admin Articles"],
+        "summary": "Obter detalhes de um artigo (rascunho ou publicado)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" },
+            "example": "22222222-2222-4222-8222-222222222201"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalhes do artigo",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Article" }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão de backoffice",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "404": {
+            "description": "Artigo não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Admin Articles"],
+        "summary": "Atualizar artigo",
+        "description": "Permite atualizar conteúdo mantendo autor inativo histórico em artigos já publicados. Ao publicar rascunho ou alterar author_id, exige autor ativo.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" },
+            "example": "22222222-2222-4222-8222-222222222205"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateArticleRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Artigo atualizado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Article" }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão de backoffice",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "404": {
+            "description": "Artigo não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito de slug",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "422": {
+            "description": "Regra de domínio ou validação violada",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/articles/{id}/publish": {
+      "post": {
+        "tags": ["Admin Articles"],
+        "summary": "Publicar um rascunho",
+        "description": "Valida via AuthorServiceGateway se o autor associado existe e está elegível (active). Rascunhos sem autor ou com autor inativo falham com 422.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" },
+            "example": "22222222-2222-4222-8222-222222222204"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Artigo publicado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Article" }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão de backoffice",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "404": {
+            "description": "Artigo não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          },
+          "422": {
+            "description": "Autor ausente ou inativo",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT assinado com RS256 pelo auth-service. Deve conter exp válido, iss/aud esperados e role admin/editor ou scope backoffice."
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "required": ["service", "status"],
+        "properties": {
+          "service": { "type": "string", "example": "content-service" },
+          "status": { "type": "string", "example": "ok" }
+        }
+      },
+      "PublicAuthor": {
+        "type": "object",
+        "required": ["author_id", "name", "slug", "is_active"],
+        "properties": {
+          "author_id": { "type": "string", "format": "uuid", "example": "11111111-1111-4111-8111-111111111101" },
+          "name": { "type": "string", "example": "Ana Silva" },
+          "slug": { "type": "string", "example": "ana-silva" },
+          "bio": { "type": "string", "nullable": true, "example": "Arquiteta de sistemas distribuídos." },
+          "avatar_url": { "type": "string", "nullable": true, "example": "https://cdn.example.com/authors/ana-silva.jpg" },
+          "is_active": { "type": "boolean", "example": true }
+        }
+      },
+      "Article": {
+        "type": "object",
+        "required": ["id", "title", "slug", "excerpt", "content", "category", "reading_time_minutes", "status"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid", "example": "22222222-2222-4222-8222-222222222201" },
+          "title": { "type": "string", "example": "Separando identidade de acesso de autoria editorial em microsserviços" },
+          "slug": { "type": "string", "example": "separando-identidade-e-autoria-editorial" },
+          "excerpt": { "type": "string" },
+          "content": { "type": "string" },
+          "category": { "type": "string", "example": "Arquitetura" },
+          "reading_time_minutes": { "type": "integer", "example": 6 },
+          "author_id": { "type": "string", "format": "uuid", "nullable": true, "example": "11111111-1111-4111-8111-111111111101" },
+          "author": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/PublicAuthor" }]
+          },
+          "status": { "type": "string", "enum": ["draft", "published"], "example": "published" },
+          "published_at": { "type": "string", "format": "date-time", "nullable": true },
+          "created_at": { "type": "string", "format": "date-time", "nullable": true },
+          "updated_at": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "PaginatedArticles": {
+        "type": "object",
+        "required": ["items", "page", "page_size", "total"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Article" }
+          },
+          "page": { "type": "integer", "example": 1 },
+          "page_size": { "type": "integer", "example": 20 },
+          "total": { "type": "integer", "example": 3 }
+        }
+      },
+      "CreateArticleRequest": {
+        "type": "object",
+        "required": ["title", "excerpt", "content"],
+        "properties": {
+          "title": { "type": "string", "minLength": 3, "maxLength": 200, "example": "Novo artigo técnico" },
+          "slug": { "type": "string", "maxLength": 200, "nullable": true, "example": "novo-artigo-tecnico" },
+          "excerpt": { "type": "string", "minLength": 3, "maxLength": 1000, "example": "Resumo objetivo do artigo." },
+          "content": { "type": "string", "minLength": 3, "example": "Texto completo do artigo." },
+          "category": { "type": "string", "maxLength": 80, "nullable": true, "example": "Arquitetura" },
+          "author_id": { "type": "string", "format": "uuid", "nullable": true, "example": "11111111-1111-4111-8111-111111111101" },
+          "status": { "type": "string", "enum": ["draft", "published"], "default": "draft" }
+        }
+      },
+      "UpdateArticleRequest": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+          "slug": { "type": "string", "minLength": 2, "maxLength": 200 },
+          "excerpt": { "type": "string", "minLength": 3, "maxLength": 1000 },
+          "content": { "type": "string", "minLength": 3 },
+          "category": { "type": "string", "maxLength": 80, "nullable": true },
+          "author_id": { "type": "string", "format": "uuid", "nullable": true },
+          "status": { "type": "string", "enum": ["draft", "published"] }
+        }
+      },
+      "AuthorCountsResponse": {
+        "type": "object",
+        "required": ["counts"],
+        "properties": {
+          "counts": {
+            "type": "object",
+            "additionalProperties": { "type": "integer" },
+            "example": {
+              "11111111-1111-4111-8111-111111111101": 2,
+              "11111111-1111-4111-8111-111111111104": 2
+            }
+          }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "required": ["type", "title", "status", "detail"],
+        "properties": {
+          "type": { "type": "string", "example": "https://httpstatuses.com/422" },
+          "title": { "type": "string", "example": "Regra de domínio violada" },
+          "status": { "type": "integer", "example": 422 },
+          "detail": { "type": "string", "example": "Autores inativos não são elegíveis para publicação. Escolha um autor ativo." },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

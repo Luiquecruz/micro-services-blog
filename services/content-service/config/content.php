@@ -16,4 +16,11 @@ return [
     'seed' => [
         'enabled' => filter_var(env('SEED_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
     ],
+
+    'docs' => [
+        'enabled' => filter_var(
+            env('DOCS_ENABLED', env('APP_ENV', 'local') !== 'production'),
+            FILTER_VALIDATE_BOOLEAN,
+        ),
+    ],
 ];

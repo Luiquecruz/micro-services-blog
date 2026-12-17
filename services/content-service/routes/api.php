@@ -2,9 +2,13 @@
 
 use App\Http\Controllers\AdminArticleController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\OpenApiController;
 use App\Http\Controllers\PublicArticleController;
 use App\Http\Middleware\AuthenticateBackofficeJwt;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/docs', [OpenApiController::class, 'ui']);
+Route::get('/docs/openapi.json', [OpenApiController::class, 'spec']);
 
 Route::prefix('v1')->group(function (): void {
     Route::get('/health', HealthController::class);
