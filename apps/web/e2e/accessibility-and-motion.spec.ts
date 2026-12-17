@@ -42,7 +42,10 @@ async function runWcagAudit(page: Page, contextLabel: string) {
   await expect(page.locator('[data-reveal="pending"]')).toHaveCount(0);
 
   await page.evaluate(async () => {
-    const animations = document.getAnimations();
+    // Scroll-driven animations (e.g. the reading progress bar) only finish at the end of the scroll, never at the top.
+    const animations = document
+      .getAnimations()
+      .filter((animation) => animation.timeline instanceof DocumentTimeline);
     await Promise.all(
       animations.map((animation) => animation.finished.catch(() => undefined)),
     );
