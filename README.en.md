@@ -128,6 +128,22 @@ Flow 2 is implemented and tested in parts: the PHP gateway was called against th
 
 Backoffice access goes to whoever has `admin` or `editor` in `roles`, or `backoffice` in `scope`. The rule is the same in the `content-service` and the `author-service`.
 
+## Course: learn how it was built
+
+One lesson per project stage, in Portuguese and English, to understand the reasoning (requirements, architecture and decisions) and not only the code. Each lesson covers the problem, decisions with reasons, what went wrong, what was verified and what was not, and exercises. Full index in [`docs/learning/`](docs/learning/README.md).
+
+| # | Lesson | Core question | PT | EN |
+|---|---|---|---|---|
+| 1 | From problem to requirements | What is a requirement and what is a decision? | [ler](docs/learning/pt-BR/01-requisitos.md) | [read](docs/learning/en/01-requirements.md) |
+| 2 | Architecture and boundaries | Who owns each piece of data and which way do the arrows point? | [ler](docs/learning/pt-BR/02-arquitetura.md) | [read](docs/learning/en/02-architecture.md) |
+| 3 | The `auth-service` | How do you build a secure login? | [ler](docs/learning/pt-BR/03-auth-service.md) | [read](docs/learning/en/03-auth-service.md) |
+| 4 | The `author-service` | How do business rules become code layers? | [ler](docs/learning/pt-BR/04-author-service.md) | [read](docs/learning/en/04-author-service.md) |
+| 5 | gRPC and PHP client | How is a network failure translated for the system? | [ler](docs/learning/pt-BR/05-grpc-e-cliente-php.md) | [read](docs/learning/en/05-grpc-and-php-client.md) |
+| 6 | Frontend and BFF | Why build against a mock? | [ler](docs/learning/pt-BR/06-web-bff.md) | [read](docs/learning/en/06-web-bff.md) |
+| 7 | Verification and next steps | How do you know it works? | [ler](docs/learning/pt-BR/07-verificacao-e-proximos-passos.md) | [read](docs/learning/en/07-verification-and-next-steps.md) |
+
+State: all 7 lessons are written. Lesson 6 relies on a partial reading of `apps/web` and says so at the top.
+
 ## Getting started
 
 Requirements: Node 24 or higher (`engines` of the `author-service`) and Python 3.12 or higher (`requires-python` of the `auth-service`), but I only tested with Node 26 and Python 3.14. For the `content-service`, PHP 8.4 or higher (see the note above) with Composer. And one PostgreSQL per service. There is no Docker Compose in this repository yet; for a disposable local database:
