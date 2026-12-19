@@ -18,14 +18,14 @@ A especificação completa está em [`spec/spec.md`](spec/spec.md). Para estudar
 
 | Serviço | Stack | Estado |
 |---|---|---|
-| [`apps/web`](apps/web) | Next.js 16, React 19, TypeScript, Tailwind 4 | Pronto, com autenticação e dados **mockados** em memória ([ADR-0001](docs/adr/0001-frontend-nextjs-bff-and-mock-boundary.md)). Ainda não chama nenhum serviço real |
+| [`apps/web`](apps/web) | Next.js 16, React 19, TypeScript, Tailwind 4 | O login do backoffice usa o `auth-service` real (JWT RS256 validado por JWKS ou chave pública). Artigos e autores continuam **mockados** em memória ([ADR-0001](docs/adr/0001-frontend-nextjs-bff-and-mock-boundary.md)); o BFF ainda não chama o `author-service` nem o `content-service` |
 | [`services/auth-service`](services/auth-service) | FastAPI, SQLAlchemy 2, PostgreSQL | Pronto: login, JWT RS256, JWKS, health e seed do admin |
 | [`services/author-service`](services/author-service) | Node 26, Fastify 5, `@grpc/grpc-js`, PostgreSQL | Pronto: API admin e pública, servidor gRPC e seed |
-| [`services/content-service`](services/content-service) | Laravel 13, PHP 8.3, PostgreSQL | Pronto com testes e seed. O cliente gRPC para o `author-service` ainda **não está implementado**: o gateway gRPC lança exceção e o driver padrão é um stub |
+| [`services/content-service`](services/content-service) | Laravel 13, PHP 8.3, PostgreSQL | Pronto com testes e seed. O cliente gRPC para o `author-service` está implementado e foi provado contra o servidor real (driver `grpc`), mas o driver padrão continua sendo o stub. Passo a passo em [`GUIA-GRPC-PHP.md`](GUIA-GRPC-PHP.md). O `composer.lock` exige PHP 8.4 ou superior, embora o `composer.json` declare `^8.3` |
 
 O que foi medido: o `auth-service` tem 66 testes (`pytest`) e o `author-service` tem 77 (`node:test`), todos contra PostgreSQL real e passando. Os dois foram também executados como processos reais: o token emitido pelo `auth-service` foi aceito pelo `author-service` nos dois modos de validação (chave pública e JWKS), e um cliente gRPC externo aos testes consultou o servidor.
 
-O que **não** foi verificado: o `content-service` falando com o `author-service` por gRPC, o `apps/web` contra os serviços reais, a execução em contêiner e o `403` com um token real. O detalhe está em [`spec/spec.md`](spec/spec.md), nas seções "Estado da implementação". Não há CI configurada neste repositório.
+O cliente gRPC do `content-service` tem 10 testes novos (a suíte do serviço passa com 21) e foi chamado contra o `author-service` real em uma execução manual; não rodei a publicação de artigo de ponta a ponta por HTTP com os dois serviços reais. O que **não** foi verificado: o `apps/web` contra os serviços reais, a execução em contêiner e o `403` com um token real. O detalhe está em [`spec/spec.md`](spec/spec.md), nas seções "Estado da implementação". Não há CI configurada neste repositório.
 
 ## Como funciona
 

@@ -111,7 +111,7 @@ O `auth-service` responde "quem é você e pode entrar no backoffice?". Guarda o
 | D3 | Papel único por usuário (`admin` ou `editor`), emitido no claim `roles` como lista de um item. | É o que o middleware do `content-service` já lê; evita modelar permissões que ninguém usa ainda. |
 | D4 | A v1 não tem refresh token, logout no servidor nem API de gestão de usuários. | Escopo aprovado para a primeira entrega; o único usuário vem do seed. |
 | D5 | TTL do token de 8h, configurável. | Sem refresh, 1h obrigaria o editor a entrar de novo no meio do trabalho; 8h iguala a sessão do mock atual do BFF. Reavaliar quando houver refresh. |
-| D6 | A troca do `mock-auth` no Next.js fica fora da Etapa 0. | Mantém a entrega do `auth-service` testável sozinha; o BFF passa a chamá-lo na Etapa 4. |
+| D6 | A troca do `mock-auth` no Next.js fica fora da Etapa 0. | Mantém a entrega do `auth-service` testável sozinha; o BFF passa a chamá-lo na Etapa 4. Atualização: a autenticação do BFF já usa o `auth-service` (commit `63a4045`); artigos e autores seguem mockados. |
 
 D3, D5 e D6 são escolhas de implementação, não pedidos do usuário.
 
@@ -395,7 +395,7 @@ Implementado em `services/author-service` (Node 26, Fastify 5, `@grpc/grpc-js`, 
 
 - **Escolhas de implementação (não pedidas no spec):** `slug` obrigatório no `POST`; `POST` e `PATCH` rejeitam com `422` qualquer chave desconhecida; `slug` malformado em `GET /v1/authors/{slug}` responde `404`; gRPC protegido por token em metadata (`GRPC_AUTH_TOKEN`), obrigatório fora de `local`/`development`; JWT verificado por `AUTH_JWT_PUBLIC_KEY` ou `AUTH_JWKS_URL`.
 - **Verificado:** 77 testes (`node:test`) contra PostgreSQL real e `tsc --noEmit` sem erros. Execução real: migration e seed pelo CLI (segunda execução não duplica; bloqueado com `APP_ENV=production`); JWT emitido pelo `auth-service` real aceito nos dois modos (chave pública e JWKS); `401` sem token e com token inválido; criação `201`, slug duplicado `409` (mesmo com caixa diferente), `PATCH` limpando `bio` com `null`, `PATCH` com `status` `422`, JSON malformado e `page_size=0` `400`; `GET /v1/authors/{slug}` `200` para ativo e `404` para inativo; `activate`/`deactivate` idempotentes. Cliente gRPC externo ao teste: elegibilidade de ativo e inativo, `is_active=false` para inativo, `NOT_FOUND`, `INVALID_ARGUMENT`, lote com ids repetidos e inexistentes, `UNAUTHENTICATED` sem token.
-- **Não verificado:** o `403` com um token real do `auth-service` (ele só emite papéis `admin`/`editor`; o `403` está coberto apenas por teste com token assinado no próprio teste); o cliente gRPC do `content-service` (PHP) contra este servidor, porque `GrpcAuthorServiceGateway` ainda não foi conectado e não há PHP na máquina; execução em contêiner; carga e concorrência além do teste de dois `POST` simultâneos.
+- **Não verificado:** o `403` com um token real do `auth-service` (ele só emite papéis `admin`/`editor`; o `403` está coberto apenas por teste com token assinado no próprio teste); a publicação de artigo de ponta a ponta por HTTP com o cliente gRPC do `content-service` (PHP) e este servidor reais (o gateway PHP foi chamado contra o servidor real por `tinker`, e o `503` foi testado com um gateway falso; ver `GUIA-GRPC-PHP.md`); execução em contêiner; carga e concorrência além do teste de dois `POST` simultâneos.
 - **Fora desta entrega:** `GET /v1/authors/{slug}/articles`, contagem de artigos por autor, mTLS no gRPC.
 
 ---

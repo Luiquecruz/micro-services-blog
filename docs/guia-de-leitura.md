@@ -277,4 +277,4 @@ Registrados porque são mais instrutivos que o código que deu certo.
 
 - `content-service` e `apps/web`: não os li em profundidade.
 - Docker e implantação: não há contêiner nem CI neste repositório.
-- O cliente gRPC em PHP: ainda não existe. É o próximo passo natural, e um bom candidato para você escrever com minha revisão.
+- O cliente gRPC em PHP: está descrito em [`GUIA-GRPC-PHP.md`](../GUIA-GRPC-PHP.md), na raiz.

@@ -4,6 +4,7 @@ return [
     'author_service' => [
         'driver' => env('AUTHOR_SERVICE_DRIVER', 'stub'),
         'grpc_addr' => env('AUTHOR_SERVICE_GRPC_ADDR'),
+        'grpc_token' => env('AUTHOR_SERVICE_GRPC_TOKEN'),
         'timeout_ms' => (int) env('AUTHOR_SERVICE_TIMEOUT_MS', 1500),
     ],
 

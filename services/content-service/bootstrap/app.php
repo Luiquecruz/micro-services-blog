@@ -2,6 +2,7 @@
 
 use App\Exceptions\ArticleConflictException;
 use App\Exceptions\ArticleDomainException;
+use App\Exceptions\AuthorServiceUnavailableException;
 use App\Http\Middleware\ForceJsonResponse;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -71,6 +72,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 'Regra de domínio violada',
                 $e->getMessage(),
                 $e->errors,
+            );
+        });
+
+        $exceptions->render(function (AuthorServiceUnavailableException $e) use ($problemResponse): JsonResponse {
+            return $problemResponse(
+                503,
+                'Serviço indisponível',
+                $e->getMessage(),
             );
         });
 
