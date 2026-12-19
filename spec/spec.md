@@ -22,10 +22,10 @@ Esta especificação cobre o domínio do `author-service`, sua integração com 
 
 | Serviço | Papel | Stack | Estado |
 |---|---|---|---|
-| `apps/web` | Blog público, backoffice e BFF | Next.js 16, React 19, TypeScript, Tailwind 4 | Implementado, com auth e dados mockados |
-| `content-service` | Artigos; cliente gRPC do `author-service` | Laravel 13, PHP 8.3, PostgreSQL | Implementado |
-| `author-service` | Autores; API HTTP e servidor gRPC | Node, Fastify, `@grpc/grpc-js` | A construir |
-| `auth-service` | Login e emissão de JWT | FastAPI, PostgreSQL | A construir (Etapa 0) |
+| `apps/web` | Blog público, backoffice e BFF | Next.js 16, React 19, TypeScript, Tailwind 4 | Implementado; login pelo `auth-service` real, artigos e autores mockados |
+| `content-service` | Artigos; cliente gRPC do `author-service` | Laravel 13, PHP 8.3, PostgreSQL | Implementado; cliente gRPC conectado (driver `grpc`), driver padrão ainda `stub` |
+| `author-service` | Autores; API HTTP e servidor gRPC | Node, Fastify, `@grpc/grpc-js` | Implementado |
+| `auth-service` | Login e emissão de JWT | FastAPI, PostgreSQL | Implementado (Etapa 0) |
 
 ---
 
